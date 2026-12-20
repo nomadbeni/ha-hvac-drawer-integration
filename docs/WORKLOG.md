@@ -59,3 +59,5 @@ Független ellenőrzésre vár. A szerződés mindhárom tárolóban azonos (`do
 - A `rev` állapotváltáskor nem változik, így a kijelző érintései érvényesek maradnak.
 
 Ellenőrzés: `ruff`, 423 teszt (a kártya kódjával összevetők is), új: `tests/test_tint.py`. Valódi Home Assistanttal és kijelzővel nem futott.
+
+**Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v0.2.0-beta.1` erről az ágról, a kártya `v1.7.0-beta.2` próbakiadásával együtt, beolvasztás és független ellenőrzés nélkül. A `manifest.json` verziója `0.2.0`.
