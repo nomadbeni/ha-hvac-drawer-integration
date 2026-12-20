@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 import io
+from itertools import pairwise
 from typing import Any
+from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -12,6 +14,7 @@ from PIL import Image
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
+from custom_components.hvac_drawer import pictures as pics
 from custom_components.hvac_drawer.evaluator import MARKS
 from custom_components.hvac_drawer.packer import attribute_bytes
 
@@ -210,3 +213,47 @@ async def test_mask_with_unknown_slots_is_harmless(
 
 def test_old_message_is_still_valid() -> None:
     assert publish_message()["fmt"] == 1
+
+
+async def test_version_grows_when_the_clock_is_set_back(
+    hass: HomeAssistant, entry, publish
+) -> None:
+    set_states(hass)
+    await publish(**tinted())
+    schematic = entry.runtime_data.schematics["kazanhaz"]
+    seen = [schematic.picture]
+    clock = "custom_components.hvac_drawer.manager.time.time"
+    for now in (1_800_000_000.0, 1_799_999_000.0, 1_799_999_000.0):
+        with patch(clock, return_value=now):
+            schematic._next_picture()
+        seen.append(schematic.picture)
+    assert len(set(seen)) == len(seen)
+    assert all(len(version) == 8 for version in seen)
+    assert [int(b, 16) - int(a, 16) for a, b in pairwise(seen[1:])] == [1, 1]
+
+
+async def test_slow_answer_does_not_replace_a_newer_picture(
+    hass: HomeAssistant, entry, publish, hass_client
+) -> None:
+    set_states(hass)
+    await publish(**tinted())
+    http = await hass_client()
+    schematic = entry.runtime_data.schematics["kazanhaz"]
+    entity = schematic.entities["dark"]
+    real = pics.read_tinted
+
+    def slow(*args: Any) -> bytes | None:
+        hass.loop.call_soon_threadsafe(schematic._next_picture)
+        return real(*args)
+
+    with patch("custom_components.hvac_drawer.image.read_tinted", slow):
+        assert (await points(http, MAIN))[0] == RUNNING
+    assert entity._tinted is None
+    await points(http, MAIN)
+    assert entity._tinted[:2] == (schematic.rev, schematic.picture)
+
+
+async def test_control_characters_in_the_name(hass: HomeAssistant, publish) -> None:
+    assert (await publish(name="Kazán\x07ház\x85"))["success"]
+    assert hass.states.get(MAIN).name.startswith("Kazán ház")
+    assert (await publish(name="\x01\x02"))["error"]["code"] == "invalid_format"

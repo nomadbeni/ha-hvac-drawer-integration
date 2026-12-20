@@ -95,6 +95,9 @@ def _boolean(value: Any, path: str) -> bool:
     return value
 
 
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
 def _text(value: Any, path: str, low: int, high: int) -> str:
     if not isinstance(value, str) or not low <= len(value) <= high:
         raise _bad(path, f"must be a text of {low}-{high} characters")
@@ -309,7 +312,9 @@ def validate_schematic(data: Mapping[str, Any]) -> dict[str, Any]:
     fmt = _choice(data.get("fmt"), "fmt", (FMT_PLAIN, FMT))
     result: dict[str, Any] = {
         "slug": validate_slug(data.get("slug")),
-        "name": _text(data.get("name"), "name", 1, MAX_NAME),
+        # Control characters take six bytes each in the display's data. They are
+        # replaced, not refused: a stored schematic may have them.
+        "name": _CONTROL_RE.sub(" ", _text(data.get("name"), "name", 1, MAX_NAME)),
         "width": _integer(data.get("width"), "width", MIN_SIZE, MAX_SIZE),
         "height": _integer(data.get("height"), "height", MIN_SIZE, MAX_SIZE),
         "decimal": _choice(data.get("decimal"), "decimal", (",", ".")),

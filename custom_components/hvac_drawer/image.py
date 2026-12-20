@@ -119,7 +119,8 @@ class SchematicImage(ImageEntity):
             )
             # A publish may have replaced the file while it was read.
             if data is not None:
-                if picture:
+                # A slower answer must not push out a newer picture.
+                if picture and picture == self._schematic.picture:
                     self._tinted = (rev, picture, data)
                 return data
             if rev == self._schematic.rev:

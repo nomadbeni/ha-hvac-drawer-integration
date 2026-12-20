@@ -135,7 +135,7 @@ class Schematic:
     @property
     def picture(self) -> str | None:
         """Return the version of the tinted picture."""
-        return f"{self._picture:08x}" if self.tinted else None
+        return f"{self._picture % 2**32:08x}" if self.tinted else None
 
     @callback
     def picture_colors(self, variant: str) -> dict[int, str]:
@@ -232,15 +232,16 @@ class Schematic:
     def _next_picture(self) -> None:
         """Show the current state colours under a new picture version.
 
-        A version never comes back, not even after a restart: the display keeps
-        pictures by their address.
+        The display keeps pictures by their address, so a version must not come back:
+        it follows the time (also after a restart), and still grows when the clock is
+        set back while running.
         """
         if self._cancel_picture_timer is not None:
             self._cancel_picture_timer()
             self._cancel_picture_timer = None
         self._shown_bodies = dict(self._bodies)
         self._tinted_at = self.hass.loop.time()
-        self._picture = max(self._picture + 1, int(time.time() * 10)) % 2**32
+        self._picture = max(self._picture + 1, int(time.time() * 10))
         now = dt_util.utcnow()
         for entity in self.entities.values():
             entity.async_picture_changed(now)

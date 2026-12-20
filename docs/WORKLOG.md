@@ -61,3 +61,11 @@ Független ellenőrzésre vár. A szerződés mindhárom tárolóban azonos (`do
 Ellenőrzés: `ruff`, 423 teszt (a kártya kódjával összevetők is), új: `tests/test_tint.py`. Valódi Home Assistanttal és kijelzővel nem futott.
 
 **Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v0.2.0-beta.1` erről az ágról, a kártya `v1.7.0-beta.2` próbakiadásával együtt, beolvasztás és független ellenőrzés nélkül. A `manifest.json` verziója `0.2.0`.
+
+## 2026-12-20 – Claude (Anthropic) – `allapot-szin` ág – a független ellenőrzés megjegyzéseinek javítása
+
+- **Képverzió:** a 32 bitre vágott érték miatt a „legalább eggyel nagyobb” védelem sosem érvényesült, ezért visszaállított óránál a verzió ismétlődhetett. Most a teljes szám nő, és csak a kiírás vágja 32 bitre. Ha az óra két indítás között áll vissza, az ismétlődés elvben továbbra is lehetséges.
+- **Név:** a vezérlőkarakter helyére szóköz kerül (U-2). Nem elutasítás, mert egy már tárolt rajz különben sérültnek számítana.
+- **Gyorsítótár:** egy lassabb válasz már nem szorítja ki az újabb képet.
+
+Ellenőrzés: `ruff`, 426 teszt, a kártya kódjával összevetők is. Nyitott: U-1 (megszakított törlés után maradó fájlok). A `v0.2.0-beta.1` próbakiadás még e javítások nélküli.
