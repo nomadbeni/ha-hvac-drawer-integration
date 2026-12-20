@@ -1,0 +1,4 @@
+# The test package pins the Home Assistant version it belongs to (2026.10.4).
+pytest-homeassistant-custom-component==0.13.375
+pytest-xdist==3.8.0
+ruff==0.17.8

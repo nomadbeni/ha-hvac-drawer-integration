@@ -1,0 +1,60 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Már be van állítva. Csak egy példány lehet belőle."
+    },
+    "step": {
+      "user": {
+        "title": "HVAC Drawer",
+        "description": "Az integráció tárolja a HVAC Drawer kártyából küldött rajzokat, és kiszámolja az élő értékeiket a Tessera kijelzőnek. Nincs mit beállítani."
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "light": {
+        "name": "Világos"
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "A HVAC Drawer integráció nincs betöltve."
+    },
+    "old_version": {
+      "message": "A kijelző a rajz régebbi változatát mutatja. Nem történt kapcsolás."
+    },
+    "save_failed": {
+      "message": "A rajzot nem sikerült elmenteni. A részletek a naplóban vannak."
+    },
+    "stopping": {
+      "message": "A Home Assistant éppen leáll."
+    },
+    "unknown_schematic": {
+      "message": "Az entitás nem a HVAC Drawer rajza."
+    },
+    "unknown_tap": {
+      "message": "A rajzon nincs ilyen sorszámú érintési terület."
+    }
+  },
+  "services": {
+    "tap": {
+      "name": "Koppintás",
+      "description": "Átkapcsolja a rajz egy érintési területéhez tartozó entitást. Ezt a műveletet a kijelző hívja.",
+      "fields": {
+        "entity_id": {
+          "name": "Rajz",
+          "description": "A rajz fő image entitása."
+        },
+        "rev": {
+          "name": "Változat",
+          "description": "Az entitás rev attribútuma. Más értéknél nem történik kapcsolás."
+        },
+        "index": {
+          "name": "Sorszám",
+          "description": "Az érintési terület sorszáma, 0-tól."
+        }
+      }
+    }
+  }
+}

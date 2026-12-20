@@ -1,0 +1,67 @@
+"""Constants for the HVAC Drawer integration."""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import Final
+
+DOMAIN: Final = "hvac_drawer"
+# Must equal the "version" in manifest.json (checked by a test).
+VERSION: Final = "0.1.0"
+LOGGER: Final = logging.getLogger(__package__)
+
+# Shared contract: docs/DISPLAY.md.
+FMT: Final = 1
+MAX_SCHEMATICS: Final = 20
+MAX_SLOTS: Final = 120
+MAX_TAPS: Final = 40
+MAX_NAME: Final = 60
+MIN_SIZE: Final = 200
+MAX_SIZE: Final = 1280
+MIN_TAP_SIZE: Final = 48
+MAX_PICTURE_BYTES: Final = 1024 * 1024
+MAX_BYTES: Final = 2400
+MAX_TEXT_BYTES: Final = 12
+# What the attributes may really need at run time. Tessera cuts lists when a tile's
+# data exceeds 2583 bytes; the state, the name and the keys around the attributes
+# take up to 163 of them.
+MAX_LIVE_BYTES: Final = 2410
+CHUNK_BYTES: Final = 48
+
+# homeassistant.toggle on anything else (a lock, a script) is refused.
+TAP_DOMAINS: Final = (
+    "switch",
+    "input_boolean",
+    "light",
+    "fan",
+    "valve",
+    "cover",
+    "climate",
+    "water_heater",
+    "humidifier",
+)
+
+# The card's own limits (src/config.js, src/alarms.js).
+MAX_RULES: Final = 50
+MAX_STATE_LIST: Final = 50
+MAX_STATE_LENGTH: Final = 255
+MAX_ALARM_CONDITIONS: Final = 20
+MAX_ALARM_ENTITIES: Final = 100
+MAX_PREFIX: Final = 50
+MAX_SUFFIX: Final = 30
+
+# \Z, not $: "$" also matches before a trailing newline.
+SLUG_RE: Final = re.compile(r"[a-z0-9_]{1,24}\Z")
+REV_RE: Final = re.compile(r"[0-9a-f]{8}\Z")
+
+# Update pacing, in seconds (the contract allows 0.5 s for marks).
+MARK_DELAY: Final = 0.3
+TEXT_INTERVAL: Final = 5.0
+
+STORAGE_VERSION: Final = 1
+PICTURE_DIR: Final = f"{DOMAIN}_pictures"
+
+ERR_INVALID_FORMAT: Final = "invalid_format"
+ERR_TOO_BIG: Final = "too_big"
+ERR_BAD_PICTURE: Final = "bad_picture"

@@ -1,0 +1,532 @@
+"""Storage, live evaluation and entity life cycle of the published schematics."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event
+from homeassistant.helpers.json import json_bytes
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+from homeassistant.util.json import json_loads
+
+from . import pictures as pics
+from .const import (
+    DOMAIN,
+    ERR_TOO_BIG,
+    FMT,
+    LOGGER,
+    MARK_DELAY,
+    MAX_SCHEMATICS,
+    PICTURE_DIR,
+    REV_RE,
+    STORAGE_VERSION,
+    TEXT_INTERVAL,
+)
+from .evaluator import evaluate_slot, slot_entities
+from .packer import build_attributes, clean_text
+from .validation import (
+    PublishError,
+    schematic_bytes,
+    schematic_description,
+    validate_schematic,
+)
+
+if TYPE_CHECKING:
+    from .image import SchematicImage
+
+type HvacDrawerConfigEntry = ConfigEntry[SchematicManager]
+
+
+def _json_state(state: State) -> dict[str, Any]:
+    """Return a state as the card gets it.
+
+    Attributes may hold dates, enums, sets or NaN. The round trip gives exactly
+    what the frontend would see.
+    """
+    attributes: Any
+    try:
+        attributes = json_loads(json_bytes(state.attributes))
+    except TypeError, ValueError:
+        attributes = {
+            key: value
+            for key, value in state.attributes.items()
+            if value is None or type(value) in (str, int, float, bool)
+        }
+    return {
+        "entity_id": state.entity_id,
+        "state": state.state,
+        "attributes": attributes,
+    }
+
+
+class Schematic:
+    """One published schematic with its live values."""
+
+    def __init__(
+        self, hass: HomeAssistant, config: dict[str, Any], rev: str, updated: datetime
+    ) -> None:
+        """Initialize the schematic."""
+        self.hass = hass
+        self.entities: dict[str, SchematicImage] = {}
+        self.attributes: dict[str, Any] = {}
+        self._cancel_listener: CALLBACK_TYPE | None = None
+        self._cancel_mark_timer: CALLBACK_TYPE | None = None
+        self._cancel_text_timer: CALLBACK_TYPE | None = None
+        self.replace(config, rev, updated)
+
+    @property
+    def slug(self) -> str:
+        """Return the slug."""
+        return self.config["slug"]
+
+    @callback
+    def replace(self, config: dict[str, Any], rev: str, updated: datetime) -> None:
+        """Take over a new version and show it."""
+        running = self._cancel_listener is not None
+        self.stop()
+        self.config = config
+        self.rev = rev
+        self.updated = updated
+        self._description = schematic_description(config)
+        self._slots_of: dict[str, set[int]] = {}
+        for index, slot in enumerate(config["slots"]):
+            for entity_id in slot_entities(slot):
+                self._slots_of.setdefault(entity_id, set()).add(index)
+        # What is on the display, and what was evaluated last.
+        self._texts: list[str] = [""] * len(config["slots"])
+        self._marks: list[str] = ["-"] * len(config["slots"])
+        self._shown_texts: list[str] = []
+        self._shown_marks: list[str] = []
+        self._shown_at = float("-inf")
+        self._dirty: set[int] = set()
+        if running:
+            self.start()
+
+    @callback
+    def start(self) -> None:
+        """Start to follow the entities, with fresh values."""
+        self.stop()
+        if self._slots_of:
+            self._cancel_listener = async_track_state_change_event(
+                self.hass, list(self._slots_of), self._async_state_changed
+            )
+        else:
+            self._cancel_listener = lambda: None
+        self._dirty = set(range(len(self._texts)))
+        self._evaluate()
+        self._show()
+
+    @callback
+    def stop(self) -> None:
+        """Stop following; cancel every timer."""
+        for name in ("_cancel_listener", "_cancel_mark_timer", "_cancel_text_timer"):
+            if (cancel := getattr(self, name)) is not None:
+                cancel()
+                setattr(self, name, None)
+
+    @callback
+    def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:
+        self._dirty |= self._slots_of.get(event.data["entity_id"], set())
+        # The first change starts the timer and later ones do not move it, so the
+        # delay has an upper limit however often the entities change.
+        if self._dirty and self._cancel_mark_timer is None:
+            self._cancel_mark_timer = async_call_later(
+                self.hass, MARK_DELAY, self._async_mark_timer
+            )
+
+    @callback
+    def _async_mark_timer(self, _now: datetime) -> None:
+        self._cancel_mark_timer = None
+        self._evaluate()
+        if self._marks != self._shown_marks:
+            self._show()
+        elif self._texts != self._shown_texts and self._cancel_text_timer is None:
+            wait = self._shown_at + TEXT_INTERVAL - self.hass.loop.time()
+            if wait <= 0:
+                self._show()
+            else:
+                self._cancel_text_timer = async_call_later(
+                    self.hass, wait, self._async_text_timer
+                )
+
+    @callback
+    def _async_text_timer(self, _now: datetime) -> None:
+        self._cancel_text_timer = None
+        # A change after the last evaluation has its own mark timer.
+        if self._texts != self._shown_texts:
+            self._show()
+
+    @callback
+    def _evaluate(self) -> None:
+        """Evaluate the slots whose entities changed."""
+        slots = [(index, self.config["slots"][index]) for index in self._dirty]
+        self._dirty = set()
+        needed = set().union(*(slot_entities(slot) for _, slot in slots))
+        states = {
+            entity_id: _json_state(state)
+            for entity_id in needed
+            if (state := self.hass.states.get(entity_id)) is not None
+        }
+        for index, slot in slots:
+            text, mark = evaluate_slot(slot, states, self.config["decimal"])
+            self._texts[index] = clean_text(text)
+            self._marks[index] = mark
+
+    @callback
+    def _show(self) -> None:
+        """Hand the evaluated values to the display."""
+        if self._cancel_text_timer is not None:
+            self._cancel_text_timer()
+            self._cancel_text_timer = None
+        self._shown_texts = list(self._texts)
+        self._shown_marks = list(self._marks)
+        self._shown_at = self.hass.loop.time()
+        self.async_write()
+
+    @callback
+    def async_write(self) -> None:
+        """Rebuild the attributes and write the main entity."""
+        light = self.entities.get("light")
+        self.attributes = build_attributes(
+            self.rev,
+            light.entity_id if light else "",
+            self._description,
+            self._shown_texts,
+            self._shown_marks,
+        )
+        if main := self.entities.get("dark"):
+            main.async_write_ha_state()
+
+
+@dataclass
+class SchematicManager:
+    """Owns every schematic of the integration."""
+
+    hass: HomeAssistant
+    entry: HvacDrawerConfigEntry
+    schematics: dict[str, Schematic] = field(default_factory=dict)
+    add_entities: Callable[[Iterable[Schematic]], None] | None = None
+
+    def __post_init__(self) -> None:
+        """Prepare the private storage."""
+        self._store = self._new_store()
+        self.directory = Path(self.hass.config.path(".storage", PICTURE_DIR))
+        self._lock = asyncio.Lock()
+        self._closed = False
+        # Stored schematics that could not be read, kept as they are.
+        self._damaged: list[Any] = []
+
+    def _new_store(self) -> Store[dict[str, Any]]:
+        return Store(
+            self.hass, STORAGE_VERSION, DOMAIN, private=True, atomic_writes=True
+        )
+
+    async def async_load(self) -> None:
+        """Restore the schematics after a start."""
+        data = await self._store.async_load() or {}
+        for item in data.get("schematics", []):
+            try:
+                config = validate_schematic({**item["config"], "fmt": FMT})
+                rev = item["rev"]
+                updated = dt_util.parse_datetime(item["updated"], raise_on_error=True)
+                if not REV_RE.match(rev):
+                    raise ValueError("bad rev")
+            except (PublishError, KeyError, TypeError, ValueError) as err:
+                LOGGER.warning("A stored schematic is damaged and is skipped: %s", err)
+                self._damaged.append(item)
+                continue
+            self.schematics[config["slug"]] = Schematic(self.hass, config, rev, updated)
+        missing = await self.hass.async_add_executor_job(
+            pics.missing_pictures, self.directory, self._picture_names()
+        )
+        if missing:
+            LOGGER.warning(
+                "Missing pictures, send the schematic again from the card: %s",
+                ", ".join(missing),
+            )
+        # Leftovers of an interrupted publish.
+        await self._async_clean_pictures()
+
+    @callback
+    def async_start(self) -> None:
+        """Start the live evaluation."""
+        for schematic in self.schematics.values():
+            schematic.start()
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop the live evaluation."""
+        for schematic in self.schematics.values():
+            schematic.stop()
+
+    async def async_close(self) -> None:
+        """Refuse new changes and wait for the one that is being saved."""
+        self._closed = True
+        async with self._lock:
+            pass
+
+    @callback
+    def async_reopen(self) -> None:
+        """Accept changes again, when the integration could not be unloaded."""
+        self._closed = False
+
+    def _picture_names(self) -> list[str]:
+        return [
+            pics.picture_name(schematic.slug, schematic.rev, variant)
+            for schematic in self.schematics.values()
+            for variant in pics.VARIANTS
+        ]
+
+    @property
+    def _damaged_slugs(self) -> set[Any]:
+        return {_damaged_slug(item) for item in self._damaged}
+
+    async def _async_clean_pictures(self, slug: str | None = None) -> None:
+        """Delete old pictures of the known schematics, and of one more."""
+        try:
+            await self.hass.async_add_executor_job(
+                pics.clean_pictures,
+                self.directory,
+                self._picture_names(),
+                {slug, *self.schematics} - self._damaged_slugs,
+            )
+        except OSError as err:
+            LOGGER.warning("Old pictures could not be deleted: %s", err.strerror)
+
+    async def _async_save(
+        self, records: dict[str, dict[str, Any]], damaged: list[Any]
+    ) -> bool:
+        """Write the index and return whether it is on the disk.
+
+        Call _check_running() right before, without an await in between: while Home
+        Assistant stops, Store would only plan the write and do it later.
+        """
+        content = {"schematics": [*records.values(), *damaged]}
+        await self._store.async_save(content)
+        # Store logs a failed write instead of raising it.
+        return await self._new_store().async_load() == content
+
+    def _records(self) -> dict[str, dict[str, Any]]:
+        return {
+            slug: self._record(item.config, item.rev, item.updated)
+            for slug, item in self.schematics.items()
+        }
+
+    @staticmethod
+    def _record(config: dict[str, Any], rev: str, updated: datetime) -> dict[str, Any]:
+        return {"config": config, "rev": rev, "updated": updated.isoformat()}
+
+    @callback
+    def _check_running(self) -> None:
+        if self.hass.is_stopping:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="stopping"
+            )
+        if self._closed:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="not_loaded"
+            )
+
+    async def async_publish(
+        self, config: dict[str, Any], png_dark: Any, png_light: Any
+    ) -> dict[str, Any]:
+        """Store a checked schematic and show it."""
+        slug = config["slug"]
+        async with self._lock:
+            self._check_running()
+            if slug not in self.schematics and len(self.schematics) >= MAX_SCHEMATICS:
+                raise PublishError(
+                    ERR_TOO_BIG,
+                    f"slug: there are already {MAX_SCHEMATICS} schematics, remove one",
+                )
+            files = await self.hass.async_add_executor_job(
+                pics.prepare_pictures,
+                png_dark,
+                png_light,
+                (config["width"], config["height"]),
+            )
+            self._check_running()
+            rev = pics.compute_rev(config, files)
+            current = self.schematics.get(slug)
+            unchanged = current is not None and current.rev == rev
+            updated = current.updated if current and unchanged else dt_util.utcnow()
+            try:
+                await self.hass.async_add_executor_job(
+                    pics.write_pictures, self.directory, slug, rev, files
+                )
+                self._check_running()
+            except HomeAssistantError:
+                await self._async_clean_pictures(slug)
+                raise
+            except OSError as err:
+                await self._async_clean_pictures(slug)
+                LOGGER.error("The pictures could not be stored: %s", err.strerror)
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="save_failed"
+                ) from err
+            records = self._records()
+            records[slug] = self._record(config, rev, updated)
+            damaged = [item for item in self._damaged if _damaged_slug(item) != slug]
+            if not await self._async_save(records, damaged):
+                await self._async_clean_pictures(slug)
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="save_failed"
+                )
+            # Both pictures and the index are on the disk: the new rev may appear.
+            # From here on the change is finished even if the integration is about
+            # to be unloaded; async_close() waits for it.
+            self._damaged = damaged
+            if current is None:
+                current = Schematic(self.hass, config, rev, updated)
+                self.schematics[slug] = current
+                current.start()
+                self._async_register_entities(slug)
+                if self.add_entities:
+                    self.add_entities([current])
+            else:
+                for entity in current.entities.values():
+                    entity.async_version_changed(config, updated)
+                if unchanged:
+                    current.config = config
+                else:
+                    current.replace(config, rev, updated)
+                    if light := current.entities.get("light"):
+                        light.async_write_ha_state()
+            self._async_register_device(config)
+            await self._async_clean_pictures()
+        return {
+            "entity_id": self.entity_id(slug),
+            "rev": rev,
+            "bytes": schematic_bytes(config),
+        }
+
+    async def async_remove(self, slug: str) -> bool:
+        """Delete a schematic with its pictures and entities."""
+        async with self._lock:
+            self._check_running()
+            if slug not in self.schematics and slug not in self._damaged_slugs:
+                return False
+            records = self._records()
+            records.pop(slug, None)
+            damaged = [item for item in self._damaged if _damaged_slug(item) != slug]
+            if not await self._async_save(records, damaged):
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="save_failed"
+                )
+            self._damaged = damaged
+            if schematic := self.schematics.pop(slug, None):
+                schematic.stop()
+            registry = er.async_get(self.hass)
+            for variant in pics.VARIANTS:
+                if entity_id := registry.async_get_entity_id(
+                    "image", DOMAIN, unique_id(slug, variant)
+                ):
+                    registry.async_remove(entity_id)
+            devices = dr.async_get(self.hass)
+            for device in dr.async_entries_for_config_entry(
+                devices, self.entry.entry_id
+            ):
+                if (DOMAIN, slug) in device.identifiers:
+                    devices.async_remove_device(device.id)
+            await self._async_clean_pictures(slug)
+        return True
+
+    async def async_delete_storage(self) -> None:
+        """Delete everything, when the integration is removed."""
+        await self._store.async_remove()
+        await self.hass.async_add_executor_job(pics.remove_pictures, self.directory)
+
+    @callback
+    def _async_register_device(self, config: dict[str, Any]) -> None:
+        """Keep the device name equal to the schematic's name."""
+        dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id, **device_info(config)
+        )
+
+    @callback
+    def _async_register_entities(self, slug: str) -> None:
+        """Reserve the entity ids now, the platform adds the entities later."""
+        for variant in pics.VARIANTS:
+            er.async_get(self.hass).async_get_or_create(
+                "image",
+                DOMAIN,
+                unique_id(slug, variant),
+                config_entry=self.entry,
+                suggested_object_id=suggested_entity_id(slug, variant).split(".")[1],
+            )
+
+    @callback
+    def entity_id(self, slug: str) -> str:
+        """Return the current id of the main entity."""
+        entity_id = er.async_get(self.hass).async_get_entity_id(
+            "image", DOMAIN, unique_id(slug, "dark")
+        )
+        return entity_id or suggested_entity_id(slug, "dark")
+
+    @callback
+    def async_info(self) -> list[dict[str, Any]]:
+        """Return the list of schematics for the card."""
+        return [
+            {
+                "slug": slug,
+                "name": item.config["name"],
+                "entity_id": self.entity_id(slug),
+                "width": item.config["width"],
+                "height": item.config["height"],
+                "rev": item.rev,
+            }
+            for slug, item in sorted(self.schematics.items())
+        ]
+
+    @callback
+    def async_find(self, entity_id: str) -> Schematic | None:
+        """Return the schematic of a main entity."""
+        for slug, schematic in self.schematics.items():
+            if self.entity_id(slug) == entity_id:
+                return schematic
+        return None
+
+
+def _damaged_slug(item: Any) -> str | None:
+    """Return the slug of a damaged record, if it can still be read."""
+    try:
+        slug = item["config"]["slug"]
+    except KeyError, TypeError, IndexError:
+        return None
+    return slug if isinstance(slug, str) else None
+
+
+def unique_id(slug: str, variant: str) -> str:
+    """Return the stable unique id of an entity."""
+    return f"{slug}:{variant}"
+
+
+def suggested_entity_id(slug: str, variant: str) -> str:
+    """Return the entity id a new schematic asks for (fits into "alt")."""
+    return f"image.hvac_{slug}{'_light' if variant == 'light' else ''}"
+
+
+def device_info(config: dict[str, Any]) -> dr.DeviceInfo:
+    """Return the device of a schematic; it groups the two entities."""
+    return dr.DeviceInfo(
+        identifiers={(DOMAIN, config["slug"])},
+        name=config["name"],
+        entry_type=dr.DeviceEntryType.SERVICE,
+    )

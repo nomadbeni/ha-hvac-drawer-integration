@@ -1,0 +1,13 @@
+{
+  "domain": "hvac_drawer",
+  "name": "HVAC Drawer",
+  "codeowners": ["@nomadbeni"],
+  "config_flow": true,
+  "dependencies": ["http", "image", "websocket_api"],
+  "documentation": "https://github.com/nomadbeni/ha-hvac-drawer-integration",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/nomadbeni/ha-hvac-drawer-integration/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

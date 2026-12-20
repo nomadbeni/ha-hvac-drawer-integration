@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "image": {
+      "light": {
+        "default": "mdi:white-balance-sunny"
+      }
+    }
+  },
+  "services": {
+    "tap": {
+      "service": "mdi:gesture-tap"
+    }
+  }
+}
