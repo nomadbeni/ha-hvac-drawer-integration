@@ -358,7 +358,7 @@ async def test_picture_replaced_while_it_is_read(
     """The reader finds the old file gone and takes the new one."""
     await publish()
     http = await hass_client()
-    real = pics.read_picture
+    real = pics.read_tinted
     started, gate = threading.Event(), threading.Event()
 
     def slow(*args: Any) -> bytes | None:
@@ -366,7 +366,7 @@ async def test_picture_replaced_while_it_is_read(
         assert gate.wait(10)
         return real(*args)
 
-    with patch("custom_components.hvac_drawer.image.read_picture", slow):
+    with patch("custom_components.hvac_drawer.image.read_tinted", slow):
         request = hass.async_create_task(http.get(f"/api/image_proxy/{MAIN}"))
         while not started.is_set():  # noqa: ASYNC110
             await asyncio.sleep(0.005)

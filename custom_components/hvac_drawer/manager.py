@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -35,11 +36,12 @@ from .const import (
     MARK_DELAY,
     MAX_SCHEMATICS,
     PICTURE_DIR,
+    PICTURE_INTERVAL,
     REV_RE,
     STORAGE_VERSION,
     TEXT_INTERVAL,
 )
-from .evaluator import evaluate_slot, slot_entities
+from .evaluator import evaluate_body, evaluate_slot, slot_entities
 from .packer import build_attributes, clean_text
 from .validation import (
     PublishError,
@@ -89,6 +91,8 @@ class Schematic:
         self._cancel_listener: CALLBACK_TYPE | None = None
         self._cancel_mark_timer: CALLBACK_TYPE | None = None
         self._cancel_text_timer: CALLBACK_TYPE | None = None
+        self._cancel_picture_timer: CALLBACK_TYPE | None = None
+        self._picture = 0
         self.replace(config, rev, updated)
 
     @property
@@ -115,9 +119,35 @@ class Schematic:
         self._shown_texts: list[str] = []
         self._shown_marks: list[str] = []
         self._shown_at = float("-inf")
+        # Slot index -> state character of the symbols that take a state colour.
+        self._bodies: dict[int, str] = {}
+        self._shown_bodies: dict[int, str] | None = None
+        self._tinted_at = float("-inf")
         self._dirty: set[int] = set()
         if running:
             self.start()
+
+    @property
+    def tinted(self) -> bool:
+        """Return whether the symbols of this schematic take state colours."""
+        return "colors" in self.config
+
+    @property
+    def picture(self) -> str | None:
+        """Return the version of the tinted picture."""
+        return f"{self._picture:08x}" if self.tinted else None
+
+    @callback
+    def picture_colors(self, variant: str) -> dict[int, str]:
+        """Return the state colour of every slot on the shown picture."""
+        if not self.tinted:
+            return {}
+        colors = self.config["colors"][variant]
+        return {
+            index: colors[mark]
+            for index, mark in (self._shown_bodies or {}).items()
+            if mark in colors
+        }
 
     @callback
     def start(self) -> None:
@@ -136,7 +166,12 @@ class Schematic:
     @callback
     def stop(self) -> None:
         """Stop following; cancel every timer."""
-        for name in ("_cancel_listener", "_cancel_mark_timer", "_cancel_text_timer"):
+        for name in (
+            "_cancel_listener",
+            "_cancel_mark_timer",
+            "_cancel_text_timer",
+            "_cancel_picture_timer",
+        ):
             if (cancel := getattr(self, name)) is not None:
                 cancel()
                 setattr(self, name, None)
@@ -155,7 +190,7 @@ class Schematic:
     def _async_mark_timer(self, _now: datetime) -> None:
         self._cancel_mark_timer = None
         self._evaluate()
-        if self._marks != self._shown_marks:
+        if self._marks != self._shown_marks or self._picture_due():
             self._show()
         elif self._texts != self._shown_texts and self._cancel_text_timer is None:
             wait = self._shown_at + TEXT_INTERVAL - self.hass.loop.time()
@@ -174,6 +209,45 @@ class Schematic:
             self._show()
 
     @callback
+    def _async_picture_timer(self, _now: datetime) -> None:
+        self._cancel_picture_timer = None
+        if self._bodies != self._shown_bodies:
+            self._show()
+
+    @callback
+    def _picture_due(self) -> bool:
+        """Return whether a new tinted picture may appear now; plan it if not yet."""
+        if not self.tinted or self._bodies == self._shown_bodies:
+            return False
+        wait = self._tinted_at + PICTURE_INTERVAL - self.hass.loop.time()
+        if wait <= 0:
+            return True
+        if self._cancel_picture_timer is None:
+            self._cancel_picture_timer = async_call_later(
+                self.hass, wait, self._async_picture_timer
+            )
+        return False
+
+    @callback
+    def _next_picture(self) -> None:
+        """Show the current state colours under a new picture version.
+
+        A version never comes back, not even after a restart: the display keeps
+        pictures by their address.
+        """
+        if self._cancel_picture_timer is not None:
+            self._cancel_picture_timer()
+            self._cancel_picture_timer = None
+        self._shown_bodies = dict(self._bodies)
+        self._tinted_at = self.hass.loop.time()
+        self._picture = max(self._picture + 1, int(time.time() * 10)) % 2**32
+        now = dt_util.utcnow()
+        for entity in self.entities.values():
+            entity.async_picture_changed(now)
+        if light := self.entities.get("light"):
+            light.async_write_ha_state()
+
+    @callback
     def _evaluate(self) -> None:
         """Evaluate the slots whose entities changed."""
         slots = [(index, self.config["slots"][index]) for index in self._dirty]
@@ -188,6 +262,8 @@ class Schematic:
             text, mark = evaluate_slot(slot, states, self.config["decimal"])
             self._texts[index] = clean_text(text)
             self._marks[index] = mark
+            if self.tinted and slot["k"] == "M":
+                self._bodies[index] = evaluate_body(slot, states)
 
     @callback
     def _show(self) -> None:
@@ -195,6 +271,8 @@ class Schematic:
         if self._cancel_text_timer is not None:
             self._cancel_text_timer()
             self._cancel_text_timer = None
+        if self._picture_due():
+            self._next_picture()
         self._shown_texts = list(self._texts)
         self._shown_marks = list(self._marks)
         self._shown_at = self.hass.loop.time()
@@ -210,6 +288,7 @@ class Schematic:
             self._description,
             self._shown_texts,
             self._shown_marks,
+            self.picture,
         )
         if main := self.entities.get("dark"):
             main.async_write_ha_state()
@@ -291,7 +370,7 @@ class SchematicManager:
         return [
             pics.picture_name(schematic.slug, schematic.rev, variant)
             for schematic in self.schematics.values()
-            for variant in pics.VARIANTS
+            for variant in pics.picture_variants(schematic.config)
         ]
 
     @property
@@ -345,7 +424,11 @@ class SchematicManager:
             )
 
     async def async_publish(
-        self, config: dict[str, Any], png_dark: Any, png_light: Any
+        self,
+        config: dict[str, Any],
+        png_dark: Any,
+        png_light: Any,
+        tints: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Store a checked schematic and show it."""
         slug = config["slug"]
@@ -361,6 +444,7 @@ class SchematicManager:
                 png_dark,
                 png_light,
                 (config["width"], config["height"]),
+                tints if "colors" in config else None,
             )
             self._check_running()
             rev = pics.compute_rev(config, files)

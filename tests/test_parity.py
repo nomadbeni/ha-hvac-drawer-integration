@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 from pathlib import Path
@@ -12,9 +13,10 @@ import struct
 import subprocess
 from typing import Any
 
+from PIL import Image
 import pytest
 
-from custom_components.hvac_drawer.evaluator import MARKS, evaluate_slot
+from custom_components.hvac_drawer.evaluator import MARKS, evaluate_body, evaluate_slot
 from custom_components.hvac_drawer.packer import (
     clean_text,
     pack_description,
@@ -25,6 +27,8 @@ from custom_components.hvac_drawer.packer import (
 VECTORS = json.loads(
     (Path(__file__).parent / "fixtures/display-vectors.json").read_text("utf-8")
 )
+from custom_components.hvac_drawer.pictures import tint_picture  # noqa: E402
+
 CARD = os.environ.get("HVAC_CARD_DIR", "")
 
 
@@ -32,6 +36,31 @@ CARD = os.environ.get("HVAC_CARD_DIR", "")
 def test_shared_eval(case: dict[str, Any]) -> None:
     text, mark = evaluate_slot(case["slot"], case["states"], case["decimal"])
     assert (text, clean_text(text), mark) == (case["text"], case["wire"], case["state"])
+    if "body" in case:
+        assert evaluate_body(case["slot"], case["states"]) == case["body"]
+
+
+def test_shared_tint() -> None:
+    """Every case is one point; the mask carries slot 0."""
+    cases = VECTORS["tint"]
+    assert len(cases) > 100
+
+    def line(points: list[tuple[int, int, int]]) -> bytes:
+        picture = Image.new("RGB", (len(points), 1))
+        picture.putdata(points)
+        output = io.BytesIO()
+        picture.save(output, "PNG")
+        return output.getvalue()
+
+    for dark, level, color, wanted in cases:
+        result = tint_picture(
+            line([(9, 9, 9)]),
+            line([(dark, dark, dark)]),
+            line([(level, 1, 0)]),
+            {0: f"#{color:02x}{color:02x}{color:02x}"},
+        )
+        with Image.open(io.BytesIO(result)) as picture:
+            assert picture.getpixel((0, 0)) == (wanted,) * 3, (dark, level, color)
 
 
 def test_shared_packing() -> None:
@@ -224,6 +253,15 @@ def test_byte_budget_matches_the_card() -> None:
         for p in packs
     ]
     assert run_card([{"pack": pack} for pack in packs]) == ours
+    tinted = [
+        worst_case_bytes(
+            pack_description(p["width"], p["height"], p["slots"], p["taps"]),
+            p["slots"],
+            True,
+        )
+        for p in packs
+    ]
+    assert run_card([{"pack": pack, "tinted": True} for pack in packs]) == tinted
 
 
 @needs_card
@@ -246,4 +284,6 @@ def test_generated_cases_match_the_card() -> None:
     assert len(expected) == len(cases)
     for case, wanted in zip(cases, expected, strict=True):
         text, mark = evaluate_slot(case["slot"], case["states"], case["decimal"])
-        assert [text, clean_text(text), mark] == wanted, json.dumps(case)
+        is_mark = case["slot"]["k"] == "M"
+        body = evaluate_body(case["slot"], case["states"]) if is_mark else None
+        assert [text, clean_text(text), mark, body] == wanted, json.dumps(case)

@@ -10,6 +10,7 @@ import voluptuous as vol
 
 from .const import DOMAIN, FMT, MAX_BYTES, MAX_SLOTS, VERSION
 from .manager import SchematicManager
+from .pictures import TINTS
 from .validation import PublishError, validate_schematic, validate_slug
 
 
@@ -77,6 +78,8 @@ def ws_info(
                 "decimal",
                 "png_dark",
                 "png_light",
+                "colors",
+                *TINTS,
                 "slots",
                 "taps",
             )
@@ -92,7 +95,10 @@ async def ws_publish(
         return
     try:
         result = await manager.async_publish(
-            validate_schematic(msg), msg.get("png_dark"), msg.get("png_light")
+            validate_schematic(msg),
+            msg.get("png_dark"),
+            msg.get("png_light"),
+            {name: msg.get(name) for name in TINTS},
         )
     except PublishError as err:
         connection.send_error(msg["id"], err.code, err.message)

@@ -8,11 +8,13 @@ from typing import Final
 
 DOMAIN: Final = "hvac_drawer"
 # Must equal the "version" in manifest.json (checked by a test).
-VERSION: Final = "0.1.0"
+VERSION: Final = "0.2.0"
 LOGGER: Final = logging.getLogger(__package__)
 
 # Shared contract: docs/DISPLAY.md.
-FMT: Final = 1
+# 1: no state colours (older cards), 2: with state colours.
+FMT: Final = 2
+FMT_PLAIN: Final = 1
 MAX_SCHEMATICS: Final = 20
 MAX_SLOTS: Final = 120
 MAX_TAPS: Final = 40
@@ -21,6 +23,7 @@ MIN_SIZE: Final = 200
 MAX_SIZE: Final = 1280
 MIN_TAP_SIZE: Final = 48
 MAX_PICTURE_BYTES: Final = 1024 * 1024
+MAX_TINT_BYTES: Final = 256 * 1024
 MAX_BYTES: Final = 2400
 MAX_TEXT_BYTES: Final = 12
 # What the attributes may really need at run time. Tessera cuts lists when a tile's
@@ -53,11 +56,14 @@ MAX_SUFFIX: Final = 30
 
 # \Z, not $: "$" also matches before a trailing newline.
 SLUG_RE: Final = re.compile(r"[a-z0-9_]{1,24}\Z")
+COLOR_RE: Final = re.compile(r"#[0-9a-f]{6}\Z")
 REV_RE: Final = re.compile(r"[0-9a-f]{8}\Z")
 
 # Update pacing, in seconds (the contract allows 0.5 s for marks).
 MARK_DELAY: Final = 0.3
 TEXT_INTERVAL: Final = 5.0
+# Between two tinted pictures: the display fetches every one of them.
+PICTURE_INTERVAL: Final = 3.0
 
 STORAGE_VERSION: Final = 1
 PICTURE_DIR: Final = f"{DOMAIN}_pictures"

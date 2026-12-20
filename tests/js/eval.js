@@ -8,10 +8,10 @@ const files = ["util.js", "alarms.js", "rules.js", "format.js", "display/wire.js
 const code = files.map((f) => fs.readFileSync(path.join(src, f), "utf8")).join("\n");
 const run = vm.runInNewContext(
   code + `
-;(cases) => cases.map(({ slot, states, decimal, pack }) => {
-  if (pack) return displayWorstBytes(pack.width, pack.height, pack.slots, pack.taps);
+;(cases) => cases.map(({ slot, states, decimal, pack, tinted }) => {
+  if (pack) return displayWorstBytes(pack.width, pack.height, pack.slots, pack.taps, tinted);
   const r = displayEval(slot, states, decimal);
-  return [r.text, displayWireText(r.text), r.state];
+  return [r.text, displayWireText(r.text), r.state, slot.k === "M" ? displayBody(slot, states) : null];
 })`,
   { Intl }
 );

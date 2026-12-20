@@ -19,7 +19,7 @@ from .manager import (
     suggested_entity_id,
     unique_id,
 )
-from .pictures import VARIANTS, read_picture
+from .pictures import VARIANTS, read_tinted
 
 PARALLEL_UPDATES = 0
 
@@ -49,7 +49,7 @@ class SchematicImage(ImageEntity):
 
     _attr_content_type = "image/png"
     _attr_has_entity_name = True
-    _unrecorded_attributes = frozenset({"fmt", "rev", "n", "alt", "d", "v", "s"})
+    _unrecorded_attributes = frozenset({"fmt", "rev", "p", "n", "alt", "d", "v", "s"})
 
     def __init__(
         self,
@@ -72,6 +72,8 @@ class SchematicImage(ImageEntity):
         else:
             self._attr_translation_key = "light"
         self.entity_id = suggested_entity_id(schematic.slug, variant)
+        # The last picture with its state colours, for a second display.
+        self._tinted: tuple[str, str | None, bytes] | None = None
 
     async def async_added_to_hass(self) -> None:
         """Tell the main entity about the id of the light one."""
@@ -91,6 +93,11 @@ class SchematicImage(ImageEntity):
         self._attr_device_info = device_info(config)
         self._attr_image_last_updated = updated
 
+    @callback
+    def async_picture_changed(self, updated: datetime) -> None:
+        """Take the time of newly coloured symbols; the schematic writes."""
+        self._attr_image_last_updated = updated
+
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return the packed schematic, on the main entity only."""
@@ -99,16 +106,21 @@ class SchematicImage(ImageEntity):
     async def async_image(self) -> bytes:
         """Return the stored picture, or answer 404 if its file is gone."""
         while True:
-            rev = self._schematic.rev
+            rev, picture = self._schematic.rev, self._schematic.picture
+            if picture and self._tinted and self._tinted[:2] == (rev, picture):
+                return self._tinted[2]
             data = await self.hass.async_add_executor_job(
-                read_picture,
+                read_tinted,
                 self._manager.directory,
                 self._schematic.slug,
                 rev,
                 self._variant,
+                self._schematic.picture_colors(self._variant),
             )
             # A publish may have replaced the file while it was read.
             if data is not None:
+                if picture:
+                    self._tinted = (rev, picture, data)
                 return data
             if rev == self._schematic.rev:
                 raise web.HTTPNotFound

@@ -48,3 +48,14 @@ Jelentés: [`docs/reviews/0.1.0-2026-12-20.md`](reviews/0.1.0-2026-12-20.md). A 
 | P3-5 | A hassfest a 2026.11.0 címke commitjára van rögzítve, a HACS művelet megjegyzése pontos. A kártya JavaScript kódjával összevető két teszt a CI-ben kimarad, ezt a munkafolyamat és az `AGENTS.md` is írja. A témacímkék (topics) felvétele a tulajdonos feladata a GitHubon. |
 | P3-6 | Ez a bejegyzés, és az előző pontosítása. |
 | P3-7 | Teszt a leállásra és a kép újraolvasására. A szövegidőzítő újraértékelése felesleges volt, kikerült. |
+
+## 2026-12-20 – Claude (Anthropic) – `allapot-szin` ág – állapotszín a képen (0.2.0)
+
+Független ellenőrzésre vár. A szerződés mindhárom tárolóban azonos (`docs/DISPLAY.md`, `hvac-display` 2).
+
+- A küldemény három új képet (`tint_dark`, `tint_light`, `tint_mask`) és a `colors` színtáblát hordozhatja. A képeket ugyanaz az ellenőrzés és újrakódolás védi, mint a hátteret, 256 KB korláttal; a színek csak `#rrggbb` alakúak lehetnek.
+- `pictures.tint_picture` Pillow-művelettel színez, a végrehajtó szálon; a legutóbbi kép entitásonként a memóriában marad.
+- A `p` képverzió az időből készül és mindig nő, újraindítás után is, mert a kijelző a címe alapján ismeri fel a képet.
+- A `rev` állapotváltáskor nem változik, így a kijelző érintései érvényesek maradnak.
+
+Ellenőrzés: `ruff`, 423 teszt (a kártya kódjával összevetők is), új: `tests/test_tint.py`. Valódi Home Assistanttal és kijelzővel nem futott.

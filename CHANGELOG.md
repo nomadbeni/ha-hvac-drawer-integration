@@ -1,5 +1,11 @@
 # Változások
 
+## 0.2.0
+
+- **A gépek az állapotuk színét veszik fel a kijelző képén** (pl. járó szivattyú, égő láng), a kártyával azonos szabály szerint. Állapotváltáskor az integráció új képet készít, két kép között legalább 3 másodperccel; az állapotjel addig is friss.
+- Adatformátum: `hvac-display` 2 (`docs/DISPLAY.md`), új attribútum: `p`, a kép verziója. A színezés nélküli, régebbi küldemények (`fmt` 1) és a már tárolt rajzok változatlanul működnek.
+- A színezéshez a kártya újabb változata és a Tessera-plugin 0.6.0 kell, és a rajzot újra kell küldeni.
+
 ## 0.1.0
 
 Első változat.
