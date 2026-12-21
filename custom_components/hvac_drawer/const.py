@@ -52,6 +52,9 @@ TAP_DOMAINS: Final = (
     "water_heater",
     "humidifier",
 )
+# Select / input_select entities open an option picker popup (docs/DISPLAY.md, #52).
+SELECT_DOMAINS: Final = ("select", "input_select")
+MAX_SELECT_OPTIONS: Final = 12
 
 # The card's own limits (src/config.js, src/alarms.js).
 MAX_RULES: Final = 50

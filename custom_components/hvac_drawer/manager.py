@@ -39,6 +39,7 @@ from .const import (
     MARK_DELAY,
     MAX_ALARM_NAMES,
     MAX_SCHEMATICS,
+    MAX_SELECT_OPTIONS,
     PICTURE_DIR,
     PICTURE_INTERVAL,
     REV_RE,
@@ -806,6 +807,38 @@ class SchematicManager:
             result["unit"] = ""
             result["p"] = result["p"][:8]
         return result
+
+    @callback
+    def async_options(self, entity_id: str, rev: str, index: int) -> dict[str, Any]:
+        """Return live options for one published select tap area (no entity_id leaked)."""
+        schematic = self.async_find(entity_id)
+        if schematic is None:
+            raise PublishError("not_found", f"entity_id: no schematic for {entity_id}")
+        if schematic.rev != rev:
+            raise PublishError("stale_rev", "rev: schematic has changed")
+        taps = schematic.config["taps"]
+        if not 0 <= index < len(taps) or taps[index].get("kind") != "select":
+            raise PublishError("not_select", "index: not a select tap area")
+        tap = taps[index]
+        target = tap["entity"]
+        st = self.hass.states.get(target)
+        raw_opts = st.attributes.get("options") if st is not None else None
+        opts = (
+            [str(o) for o in raw_opts[:MAX_SELECT_OPTIONS] if isinstance(o, str)]
+            if isinstance(raw_opts, list)
+            else []
+        )
+        name = tap.get("name") or ""
+        if not name and st is not None:
+            fn = st.attributes.get("friendly_name")
+            if isinstance(fn, str):
+                name = clean_text(fn)
+        return {
+            "ok": True,
+            "name": name,
+            "current": st.state if st is not None else "",
+            "options": opts,
+        }
 
 
 def _damaged_slug(item: Any) -> str | None:

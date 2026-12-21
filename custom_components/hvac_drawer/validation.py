@@ -33,6 +33,7 @@ from .const import (
     MAX_TAPS,
     MIN_SIZE,
     MIN_TAP_SIZE,
+    SELECT_DOMAINS,
     SLUG_RE,
     TAP_DOMAINS,
 )
@@ -287,8 +288,12 @@ def _slot(value: Any, path: str) -> dict[str, Any]:
 def _tap(value: Any, path: str) -> dict[str, Any]:
     data = _object(value, path)
     entity = _entity(data.get("entity"), f"{path}.entity")
-    if entity.split(".", 1)[0] not in TAP_DOMAINS:
-        raise _bad(f"{path}.entity", f"must be one of {', '.join(TAP_DOMAINS)}")
+    kind = "toggle"
+    if data.get("kind") is not None:
+        kind = _choice(data.get("kind"), f"{path}.kind", ("toggle", "select"))
+    allowed = SELECT_DOMAINS if kind == "select" else TAP_DOMAINS
+    if entity.split(".", 1)[0] not in allowed:
+        raise _bad(f"{path}.entity", f"must be one of {', '.join(allowed)}")
     tap: dict[str, Any] = {
         "x": _integer(data.get("x"), f"{path}.x", 0, MAX_SIZE),
         "y": _integer(data.get("y"), f"{path}.y", 0, MAX_SIZE),
@@ -297,6 +302,8 @@ def _tap(value: Any, path: str) -> dict[str, Any]:
         "entity": entity,
         "confirm": _boolean(data.get("confirm"), f"{path}.confirm"),
     }
+    if kind == "select":
+        tap["kind"] = "select"
     if data.get("name") is not None:
         tap["name"] = clean_name(
             _text(data["name"], f"{path}.name", 0, 120), MAX_LABEL_NAME_BYTES
