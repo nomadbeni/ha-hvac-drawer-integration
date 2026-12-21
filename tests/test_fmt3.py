@@ -80,18 +80,28 @@ def test_fmt3_trend_and_alarm_indices() -> None:
     }
     assert evaluate_alarm_indices(bell, states) == "02"
 
-    # Downsampling caps at 60 points and forward-fills empty time buckets (no dashed line gaps).
+    # Downsampling buckets evenly across [start_ts, end_ts] and forward-fills empty buckets.
     pts = [(float(i), float(i % 10)) for i in range(200)]
     ds = downsample_history(pts, 60, 1)
     assert len(ds) == 60
-    sparse = [(0.0, 40.0), (5.0, 42.0), (995.0, 50.0), (1000.0, 52.0)] + [
-        (float(i), 45.0) for i in range(100, 160)
-    ]
-    ds_sparse = downsample_history(sparse, 60, 1)
+    sparse = sorted(
+        [(0.0, 40.0), (5.0, 42.0), (995.0, 50.0), (1000.0, 52.0)]
+        + [(float(i), 45.0) for i in range(100, 160)],
+        key=lambda p: p[0],
+    )
+    ds_sparse = downsample_history(sparse, 60, 1, start_ts=0.0, end_ts=1000.0)
     assert len(ds_sparse) == 60
     assert all(v is not None for v in ds_sparse), (
         "empty buckets should hold previous value"
     )
+    # Even with <= 60 raw points, values map to the requested time window and hold to end_ts.
+    few = [(0.0, 20.0), (500.0, 30.0)]
+    ds_few = downsample_history(few, 60, 1, start_ts=0.0, end_ts=1000.0)
+    assert len(ds_few) == 60
+    assert ds_few[0] == 20.0
+    assert ds_few[29] == 20.0
+    assert ds_few[30] == 30.0
+    assert ds_few[-1] == 30.0
 
 
 def test_fmt3_attributes_and_worst_case_budget() -> None:
@@ -141,9 +151,15 @@ async def test_fmt3_history_ws_and_validation(
     assert res["success"], res
     rev = res["result"]["rev"]
 
-    # Seed an extra in-memory sample so fallback history has data even without recorder.
+    # Seed an extra in-memory sample inside the 24h window so fallback history has data even without recorder.
+    import time
+
+    now_ts = time.time()
     schematic = entry.runtime_data.schematics["kazanhaz"]
-    schematic._trend_samples[0] = [(10.0, 48.0), (20.0, 50.5)]
+    schematic._trend_samples[0] = [
+        (now_ts - 24 * 3600 + 60.0, 48.0),
+        (now_ts - 3600.0, 50.5),
+    ]
 
     # Valid history call returns compact points and never leaks sensor entity_id.
     await client.send_json_auto_id(
@@ -160,7 +176,9 @@ async def test_fmt3_history_ws_and_validation(
     payload = ans["result"]
     assert payload["ok"] is True
     assert payload["hours"] == 24
-    assert payload["p"] == [48.0, 50.5]
+    assert len(payload["p"]) == 60
+    assert payload["p"][0] == 48.0
+    assert payload["p"][-1] == 50.5
     assert len(json.dumps(payload).encode()) <= 2800
     assert TANK not in json.dumps(payload)
 
