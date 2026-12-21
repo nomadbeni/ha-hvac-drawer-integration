@@ -73,8 +73,8 @@ async def test_publish(
 
     await client.send_json_auto_id({"type": "hvac_drawer/info"})
     assert (await client.receive_json())["result"] == {
-        "version": "0.1.0",
-        "fmt": 1,
+        "version": "0.2.0",
+        "fmt": 2,
         "max_slots": 120,
         "schematics": [
             {
@@ -268,7 +268,7 @@ async def test_taken_entity_id(hass: HomeAssistant, entry, publish) -> None:
 
 WHEN = {"when": {"state": "on"}, "look": "running"}
 INVALID = [
-    ({"fmt": 2}, "invalid_format", "fmt"),
+    ({"fmt": 3}, "invalid_format", "fmt"),
     ({"fmt": True}, "invalid_format", "fmt"),
     ({"fmt": None}, "invalid_format", "fmt"),
     ({"slug": ""}, "invalid_format", "slug"),

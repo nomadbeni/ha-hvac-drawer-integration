@@ -10,7 +10,7 @@ import json
 import re
 from typing import Any
 
-from .const import CHUNK_BYTES, FMT, MAX_LIVE_BYTES, MAX_TEXT_BYTES
+from .const import CHUNK_BYTES, FMT, FMT_PLAIN, MAX_LIVE_BYTES, MAX_TEXT_BYTES
 
 _BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
 # Control characters, lone surrogates (they cannot be encoded as UTF-8) and the
@@ -33,7 +33,7 @@ def pack_description(
     taps: Iterable[Mapping[str, Any]],
 ) -> str:
     """Return the description string "d"."""
-    parts = [str(FMT), base36(width), base36(height)]
+    parts = ["1", base36(width), base36(height)]
     for slot in slots:
         kind = slot["k"]
         parts += [kind, base36(slot["x"]), base36(slot["y"])]
@@ -90,17 +90,25 @@ def split_chunks(text: str, limit: int = CHUNK_BYTES) -> list[str]:
 
 
 def build_attributes(
-    rev: str, alt: str, description: str, texts: Sequence[str], marks: Sequence[str]
+    rev: str,
+    alt: str,
+    description: str,
+    texts: Sequence[str],
+    marks: Sequence[str],
+    picture: str | None = None,
 ) -> dict[str, Any]:
     """Return the attributes of the main entity.
+
+    picture is the version of the tinted picture, None without state colours.
 
     Quotes and backslashes take two bytes in JSON, which the byte budget does not
     count. If they make the attributes too large, the texts are shortened by their
     size in JSON, so that Tessera never has to cut a list.
     """
     attributes = {
-        "fmt": FMT,
+        "fmt": FMT_PLAIN if picture is None else FMT,
         "rev": rev,
+        **({} if picture is None else {"p": picture}),
         "n": len(marks),
         "alt": alt if len(alt.encode()) <= CHUNK_BYTES else "",
         "d": split_chunks(description),
@@ -119,7 +127,9 @@ def attribute_bytes(attributes: Mapping[str, Any]) -> int:
     )
 
 
-def worst_case_bytes(description: str, slots: Sequence[Mapping[str, Any]]) -> int:
+def worst_case_bytes(
+    description: str, slots: Sequence[Mapping[str, Any]], tinted: bool = False
+) -> int:
     """Return the size of the attributes when every value has the longest text.
 
     The card uses the same formula, so it never sends what would be refused here.
@@ -130,6 +140,11 @@ def worst_case_bytes(description: str, slots: Sequence[Mapping[str, Any]]) -> in
     texts = [longest.get(slot["k"], "") for slot in slots]
     return attribute_bytes(
         build_attributes(
-            "0" * 8, "x" * CHUNK_BYTES, description, texts, ["-"] * len(slots)
+            "0" * 8,
+            "x" * CHUNK_BYTES,
+            description,
+            texts,
+            ["-"] * len(slots),
+            "0" * 8 if tinted else None,
         )
     )

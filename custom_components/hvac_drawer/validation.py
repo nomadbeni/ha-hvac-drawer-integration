@@ -11,9 +11,11 @@ import re
 from typing import Any
 
 from .const import (
+    COLOR_RE,
     ERR_INVALID_FORMAT,
     ERR_TOO_BIG,
     FMT,
+    FMT_PLAIN,
     MAX_ALARM_CONDITIONS,
     MAX_ALARM_ENTITIES,
     MAX_BYTES,
@@ -31,7 +33,7 @@ from .const import (
     SLUG_RE,
     TAP_DOMAINS,
 )
-from .evaluator import LOOKS
+from .evaluator import LOOKS, MARKS
 from .packer import pack_description, worst_case_bytes
 
 _ENTITY_RE = re.compile(r"[a-z_]+\.[a-z0-9_]+\Z")
@@ -91,6 +93,9 @@ def _boolean(value: Any, path: str) -> bool:
     if not isinstance(value, bool):
         raise _bad(path, "must be true or false")
     return value
+
+
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 
 def _text(value: Any, path: str, low: int, high: int) -> str:
@@ -279,6 +284,22 @@ def _tap(value: Any, path: str) -> dict[str, Any]:
     }
 
 
+def _colors(value: Any) -> dict[str, dict[str, str]]:
+    data = _object(value, "colors")
+    result: dict[str, dict[str, str]] = {}
+    for look in ("dark", "light"):
+        given = _object(data.get(look), f"colors.{look}")
+        result[look] = {}
+        for look_name, mark in MARKS.items():
+            if not look_name:
+                continue
+            color = given.get(mark)
+            if not isinstance(color, str) or not COLOR_RE.match(color):
+                raise _bad(f"colors.{look}.{mark}", "must be a color like #rrggbb")
+            result[look][mark] = color
+    return result
+
+
 def validate_slug(value: Any) -> str:
     """Return a valid slug."""
     if not isinstance(value, str) or not SLUG_RE.match(value):
@@ -288,10 +309,12 @@ def validate_slug(value: Any) -> str:
 
 def validate_schematic(data: Mapping[str, Any]) -> dict[str, Any]:
     """Return the checked description of a schematic, without the pictures."""
-    _choice(data.get("fmt"), "fmt", (FMT,))
+    fmt = _choice(data.get("fmt"), "fmt", (FMT_PLAIN, FMT))
     result: dict[str, Any] = {
         "slug": validate_slug(data.get("slug")),
-        "name": _text(data.get("name"), "name", 1, MAX_NAME),
+        # Control characters take six bytes each in the display's data. They are
+        # replaced, not refused: a stored schematic may have them.
+        "name": _CONTROL_RE.sub(" ", _text(data.get("name"), "name", 1, MAX_NAME)),
         "width": _integer(data.get("width"), "width", MIN_SIZE, MAX_SIZE),
         "height": _integer(data.get("height"), "height", MIN_SIZE, MAX_SIZE),
         "decimal": _choice(data.get("decimal"), "decimal", (",", ".")),
@@ -302,6 +325,9 @@ def validate_schematic(data: Mapping[str, Any]) -> dict[str, Any]:
     taps = _list(data.get("taps"), "taps", MAX_TAPS, ERR_TOO_BIG)
     result["slots"] = [_slot(item, f"slots[{i}]") for i, item in enumerate(slots)]
     result["taps"] = [_tap(item, f"taps[{i}]") for i, item in enumerate(taps)]
+    # Present only in a schematic with state colours; then its pictures must come too.
+    if fmt == FMT and data.get("colors") is not None:
+        result["colors"] = _colors(data["colors"])
     if (size := schematic_bytes(result)) > MAX_BYTES:
         raise PublishError(
             ERR_TOO_BIG,
@@ -320,4 +346,6 @@ def schematic_description(schematic: Mapping[str, Any]) -> str:
 
 def schematic_bytes(schematic: Mapping[str, Any]) -> int:
     """Return the worst-case attribute size of a checked schematic."""
-    return worst_case_bytes(schematic_description(schematic), schematic["slots"])
+    return worst_case_bytes(
+        schematic_description(schematic), schematic["slots"], "colors" in schematic
+    )

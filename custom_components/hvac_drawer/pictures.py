@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from contextlib import suppress
 import hashlib
 import io
@@ -17,15 +17,27 @@ import tempfile
 from typing import Any
 import zlib
 
-from PIL import Image
+from PIL import Image, ImageChops
 
-from .const import ERR_BAD_PICTURE, ERR_TOO_BIG, MAX_PICTURE_BYTES, REV_RE, SLUG_RE
+from .const import (
+    ERR_BAD_PICTURE,
+    ERR_TOO_BIG,
+    MAX_PICTURE_BYTES,
+    MAX_TINT_BYTES,
+    REV_RE,
+    SLUG_RE,
+)
 from .validation import PublishError
 
 VARIANTS = ("dark", "light")
+# The state colours (docs/DISPLAY.md): the pictures with a black state colour, and
+# where and how strongly the state colour shows.
+TINTS = ("tint_dark", "tint_light", "tint_mask")
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 _PNG_MODES = ("1", "L", "LA", "P", "RGB", "RGBA")
-_FILE_RE = re.compile(r"([a-z0-9_]{1,24})-[0-9a-f]{8}-(?:dark|light)\.png\Z")
+_FILE_RE = re.compile(
+    r"([a-z0-9_]{1,24})-[0-9a-f]{8}-(?:dark|light|tint_dark|tint_light|tint_mask)\.png\Z"
+)
 
 
 def _check_chunks(data: bytes, field: str) -> None:
@@ -43,18 +55,20 @@ def _check_chunks(data: bytes, field: str) -> None:
     raise PublishError(ERR_BAD_PICTURE, f"{field}: damaged PNG")
 
 
-def _reencode(encoded: Any, field: str, size: tuple[int, int]) -> bytes:
+def _reencode(
+    encoded: Any, field: str, size: tuple[int, int], limit: int = MAX_PICTURE_BYTES
+) -> bytes:
     if not isinstance(encoded, str):
         raise PublishError(ERR_BAD_PICTURE, f"{field}: must be a base64 text")
     # Checked on the text first, so an oversized picture is never decoded.
-    if len(encoded) > (MAX_PICTURE_BYTES + 2) // 3 * 4:
-        raise PublishError(ERR_TOO_BIG, f"{field}: over {MAX_PICTURE_BYTES} bytes")
+    if len(encoded) > (limit + 2) // 3 * 4:
+        raise PublishError(ERR_TOO_BIG, f"{field}: over {limit} bytes")
     try:
         data = base64.b64decode(encoded, validate=True)
     except binascii.Error, ValueError:
         raise PublishError(ERR_BAD_PICTURE, f"{field}: invalid base64") from None
-    if len(data) > MAX_PICTURE_BYTES:
-        raise PublishError(ERR_TOO_BIG, f"{field}: over {MAX_PICTURE_BYTES} bytes")
+    if len(data) > limit:
+        raise PublishError(ERR_TOO_BIG, f"{field}: over {limit} bytes")
     if len(data) < 33 or data[:16] != _PNG_MAGIC + b"\x00\x00\x00\rIHDR":
         raise PublishError(ERR_BAD_PICTURE, f"{field}: not a PNG")
     # The size comes from the header before anything is decompressed.
@@ -90,12 +104,55 @@ def _reencode(encoded: Any, field: str, size: tuple[int, int]) -> bytes:
     return output.getvalue()
 
 
-def prepare_pictures(dark: Any, light: Any, size: tuple[int, int]) -> dict[str, bytes]:
-    """Check and re-encode both pictures."""
-    return {
+def prepare_pictures(
+    dark: Any,
+    light: Any,
+    size: tuple[int, int],
+    tints: Mapping[str, Any] | None = None,
+) -> dict[str, bytes]:
+    """Check and re-encode every picture; tints: the ones of the state colours."""
+    result = {
         "dark": _reencode(dark, "png_dark", size),
         "light": _reencode(light, "png_light", size),
     }
+    for name in TINTS if tints is not None else ():
+        result[name] = _reencode(tints.get(name), name, size, MAX_TINT_BYTES)
+    return result
+
+
+def picture_variants(schematic: Mapping[str, Any]) -> tuple[str, ...]:
+    """Return which pictures a schematic has."""
+    return VARIANTS + TINTS if "colors" in schematic else VARIANTS
+
+
+def tint_picture(
+    base: bytes, tint: bytes, mask: bytes, colors: Mapping[int, str]
+) -> bytes:
+    """Return the picture with the state colours; colors: slot index -> #rrggbb.
+
+    A slot that is not in colors keeps the symbol's own colours, as in base.
+    """
+    if not colors:
+        return base
+    with (
+        Image.open(io.BytesIO(base), formats=("PNG",)) as own,
+        Image.open(io.BytesIO(tint), formats=("PNG",)) as dark,
+        Image.open(io.BytesIO(mask), formats=("PNG",)) as where,
+    ):
+        level, label, _ = where.convert("RGB").split()
+        bands = []
+        for band, part in enumerate(dark.convert("RGB").split()):
+            table = [0] * 256
+            for index, color in colors.items():
+                table[index + 1] = int(color[1 + 2 * band : 3 + 2 * band], 16)
+            bands.append(
+                ImageChops.add(part, ImageChops.multiply(level, label.point(table)))
+            )
+        chosen = label.point([255 * (value - 1 in colors) for value in range(256)])
+        result = Image.composite(Image.merge("RGB", bands), own.convert("RGB"), chosen)
+    output = io.BytesIO()
+    result.save(output, "PNG")
+    return output.getvalue()
 
 
 def compute_rev(schematic: dict[str, Any], pictures: dict[str, bytes]) -> str:
@@ -103,14 +160,18 @@ def compute_rev(schematic: dict[str, Any], pictures: dict[str, bytes]) -> str:
     digest = hashlib.sha256()
     content = {key: value for key, value in schematic.items() if key != "name"}
     digest.update(json.dumps(content, sort_keys=True).encode())
-    for variant in VARIANTS:
+    for variant in picture_variants(schematic):
         digest.update(hashlib.sha256(pictures[variant]).digest())
     return digest.hexdigest()[:8]
 
 
 def picture_name(slug: str, rev: str, variant: str) -> str:
     """Return the file name of a picture."""
-    if not SLUG_RE.match(slug) or not REV_RE.match(rev) or variant not in VARIANTS:
+    if (
+        not SLUG_RE.match(slug)
+        or not REV_RE.match(rev)
+        or variant not in VARIANTS + TINTS
+    ):
         raise ValueError("unsafe picture name")
     return f"{slug}-{rev}-{variant}.png"
 
@@ -132,10 +193,10 @@ def _write_atomic(path: Path, data: bytes) -> None:
 def write_pictures(
     directory: Path, slug: str, rev: str, pictures: dict[str, bytes]
 ) -> None:
-    """Store both pictures of a version."""
+    """Store the pictures of a version."""
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for variant in VARIANTS:
-        _write_atomic(directory / picture_name(slug, rev, variant), pictures[variant])
+    for variant, data in pictures.items():
+        _write_atomic(directory / picture_name(slug, rev, variant), data)
 
 
 def read_picture(directory: Path, slug: str, rev: str, variant: str) -> bytes | None:
@@ -144,6 +205,20 @@ def read_picture(directory: Path, slug: str, rev: str, variant: str) -> bytes | 
         return (directory / picture_name(slug, rev, variant)).read_bytes()
     except OSError:
         return None
+
+
+def read_tinted(
+    directory: Path, slug: str, rev: str, variant: str, colors: Mapping[int, str]
+) -> bytes | None:
+    """Return a stored picture with the state colours."""
+    base = read_picture(directory, slug, rev, variant)
+    if base is None or not colors:
+        return base
+    tint = read_picture(directory, slug, rev, f"tint_{variant}")
+    mask = read_picture(directory, slug, rev, "tint_mask")
+    if tint is None or mask is None:
+        return None
+    return tint_picture(base, tint, mask, colors)
 
 
 def missing_pictures(directory: Path, keep: Iterable[str]) -> list[str]:

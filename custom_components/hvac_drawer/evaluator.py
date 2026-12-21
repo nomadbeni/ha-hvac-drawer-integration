@@ -391,6 +391,14 @@ def evaluate_slot(
     raise ValueError(f"unknown slot kind {slot['k']!r}")
 
 
+def evaluate_body(slot: Mapping[str, Any], states: StateMap) -> str:
+    """Return the state character that colours the symbol of an "M" slot.
+
+    As on the card, manual operation is only a sign and does not colour it.
+    """
+    return evaluate_slot({**slot, "manual": None}, states, ".")[1]
+
+
 def slot_entities(slot: Mapping[str, Any]) -> set[str]:
     """Return every entity a slot depends on."""
     found: set[str | None] = {slot.get("entity"), *slot.get("entities", ())}
