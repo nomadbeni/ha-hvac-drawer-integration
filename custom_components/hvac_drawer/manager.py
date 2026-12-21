@@ -780,7 +780,13 @@ class SchematicManager:
 
         prec = slot.get("precision")
         digits = prec if isinstance(prec, int) and 0 <= prec <= 6 else 1
-        pts = downsample_history(raw_points, HISTORY_MAX_POINTS, digits)
+        pts = downsample_history(
+            raw_points,
+            HISTORY_MAX_POINTS,
+            digits,
+            start_ts=start_dt.timestamp(),
+            end_ts=end_dt.timestamp(),
+        )
         st_now = self.hass.states.get(target)
         unit = slot.get("suffix")
         if unit is None and not slot.get("attribute") and st_now is not None:

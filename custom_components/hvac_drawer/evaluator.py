@@ -461,23 +461,29 @@ def downsample_history(
     points: list[tuple[float, float | None]],
     max_points: int = 60,
     precision: int | None = None,
+    start_ts: float | None = None,
+    end_ts: float | None = None,
 ) -> list[float | None]:
-    """Downsample (timestamp, value) points into at most max_points compact numbers."""
+    """Bucket (timestamp, value) points evenly across [start_ts, end_ts] with forward-fill."""
     if not points:
         return []
     digits = precision if isinstance(precision, int) and 0 <= precision <= 6 else 1
-    if len(points) <= max_points:
-        return [None if v is None else round(v, digits) for _, v in points]
-    start = points[0][0]
-    span = max(1e-6, points[-1][0] - start)
+    ordered = sorted(points, key=lambda p: p[0])
+    start = ordered[0][0] if start_ts is None else start_ts
+    end = ordered[-1][0] if end_ts is None else end_ts
+    span = max(1e-6, end - start)
     buckets: list[list[float]] = [[] for _ in range(max_points)]
-    for t, v in points:
-        if v is None:
+    last: float | None = None
+    for t, v in ordered:
+        if t < start:
+            if v is not None:
+                last = round(v, digits)
+            continue
+        if t > end or v is None:
             continue
         idx = min(max_points - 1, max(0, int(((t - start) / span) * max_points)))
         buckets[idx].append(v)
     out: list[float | None] = []
-    last: float | None = None
     for b in buckets:
         if b:
             last = round(sum(b) / len(b), digits)
