@@ -476,4 +476,10 @@ def downsample_history(
             continue
         idx = min(max_points - 1, max(0, int(((t - start) / span) * max_points)))
         buckets[idx].append(v)
-    return [round(sum(b) / len(b), digits) if b else None for b in buckets]
+    out: list[float | None] = []
+    last: float | None = None
+    for b in buckets:
+        if b:
+            last = round(sum(b) / len(b), digits)
+        out.append(last)
+    return out

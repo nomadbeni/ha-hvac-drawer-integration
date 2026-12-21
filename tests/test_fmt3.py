@@ -80,10 +80,18 @@ def test_fmt3_trend_and_alarm_indices() -> None:
     }
     assert evaluate_alarm_indices(bell, states) == "02"
 
-    # Downsampling caps at 60 points.
+    # Downsampling caps at 60 points and forward-fills empty time buckets (no dashed line gaps).
     pts = [(float(i), float(i % 10)) for i in range(200)]
     ds = downsample_history(pts, 60, 1)
     assert len(ds) == 60
+    sparse = [(0.0, 40.0), (5.0, 42.0), (995.0, 50.0), (1000.0, 52.0)] + [
+        (float(i), 45.0) for i in range(100, 160)
+    ]
+    ds_sparse = downsample_history(sparse, 60, 1)
+    assert len(ds_sparse) == 60
+    assert all(v is not None for v in ds_sparse), (
+        "empty buckets should hold previous value"
+    )
 
 
 def test_fmt3_attributes_and_worst_case_budget() -> None:
