@@ -18,6 +18,9 @@
     }
   },
   "exceptions": {
+    "invalid_option": {
+      "message": "A választott opció nem szerepel az entitás jelenlegi opciói között."
+    },
     "not_loaded": {
       "message": "A HVAC Drawer integráció nincs betöltve."
     },
@@ -53,6 +56,28 @@
         "index": {
           "name": "Sorszám",
           "description": "Az érintési terület sorszáma, 0-tól."
+        }
+      }
+    },
+    "select": {
+      "name": "Opció kiválasztása",
+      "description": "Beállítja a rajz egy érintési területéhez tartozó select vagy input_select entitás opcióját. Ezt a műveletet a kijelző hívja.",
+      "fields": {
+        "entity_id": {
+          "name": "Rajz",
+          "description": "A rajz fő image entitása."
+        },
+        "rev": {
+          "name": "Változat",
+          "description": "Az entitás rev attribútuma. Más értéknél nem történik változás."
+        },
+        "index": {
+          "name": "Sorszám",
+          "description": "Az érintési terület sorszáma, 0-tól."
+        },
+        "option": {
+          "name": "Opció",
+          "description": "A beállítandó opció; szerepelnie kell az entitás aktuális opciólistájában."
         }
       }
     }

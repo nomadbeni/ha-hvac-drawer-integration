@@ -8,7 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .const import DOMAIN, FMT, MAX_BYTES, MAX_SLOTS, VERSION
+from .const import DOMAIN, FMT, HISTORY_HOURS, MAX_BYTES, MAX_SLOTS, VERSION
 from .manager import SchematicManager
 from .pictures import TINTS
 from .validation import PublishError, validate_schematic, validate_slug
@@ -20,6 +20,8 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_info)
     websocket_api.async_register_command(hass, ws_publish)
     websocket_api.async_register_command(hass, ws_remove)
+    websocket_api.async_register_command(hass, ws_history)
+    websocket_api.async_register_command(hass, ws_options)
 
 
 @callback
@@ -128,3 +130,52 @@ async def ws_remove(
         )
         return
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/history",
+        vol.Required("entity_id"): str,
+        vol.Required("rev"): str,
+        vol.Required("slot"): int,
+        vol.Required("hours"): vol.In(HISTORY_HOURS),
+    }
+)
+@websocket_api.async_response
+async def ws_history(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return downsampled history for one published V slot."""
+    if (manager := _get_manager(hass, connection, msg)) is None:
+        return
+    try:
+        result = await manager.async_history(
+            msg["entity_id"], msg["rev"], msg["slot"], msg["hours"]
+        )
+    except PublishError as err:
+        connection.send_error(msg["id"], err.code, err.message)
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/options",
+        vol.Required("entity_id"): str,
+        vol.Required("rev"): str,
+        vol.Required("index"): int,
+    }
+)
+@callback
+def ws_options(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return live options for one published select tap area."""
+    if (manager := _get_manager(hass, connection, msg)) is None:
+        return
+    try:
+        result = manager.async_options(msg["entity_id"], msg["rev"], msg["index"])
+    except PublishError as err:
+        connection.send_error(msg["id"], err.code, err.message)
+        return
+    connection.send_result(msg["id"], result)

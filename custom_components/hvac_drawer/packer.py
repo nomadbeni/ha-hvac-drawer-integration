@@ -10,13 +10,42 @@ import json
 import re
 from typing import Any
 
-from .const import CHUNK_BYTES, FMT, FMT_PLAIN, MAX_LIVE_BYTES, MAX_TEXT_BYTES
+from .const import (
+    CHUNK_BYTES,
+    FMT,
+    FMT_PLAIN,
+    FMT_TINTED,
+    MAX_ALARM_NAMES,
+    MAX_LABEL_NAME_BYTES,
+    MAX_LIVE_BYTES,
+    MAX_TEXT_BYTES,
+)
 
 _BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
 # Control characters, lone surrogates (they cannot be encoded as UTF-8) and the
 # separator itself.
 _UNSAFE_RE = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff|]")
+_UNSAFE_ALARM_NAME_RE = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff|;]")
 _ELLIPSIS = "…"
+
+
+def clean_name(
+    text: str, max_bytes: int = MAX_LABEL_NAME_BYTES, alarm: bool = False
+) -> str:
+    """Clean a short UTF-8 name for tn/an and trim on character boundaries to max_bytes."""
+    pat = _UNSAFE_ALARM_NAME_RE if alarm else _UNSAFE_RE
+    cleaned = pat.sub(" ", text).strip()
+    if len(cleaned.encode()) <= max_bytes:
+        return cleaned
+    out: list[str] = []
+    size = 0
+    for ch in cleaned:
+        ch_len = len(ch.encode())
+        if size + ch_len > max_bytes:
+            break
+        out.append(ch)
+        size += ch_len
+    return "".join(out).rstrip()
 
 
 def base36(value: int) -> str:
@@ -31,14 +60,18 @@ def pack_description(
     height: int,
     slots: Iterable[Mapping[str, Any]],
     taps: Iterable[Mapping[str, Any]],
+    fmt: int = FMT_PLAIN,
 ) -> str:
     """Return the description string "d"."""
-    parts = ["1", base36(width), base36(height)]
+    is_v3 = fmt >= FMT
+    parts = ["2" if is_v3 else "1", base36(width), base36(height)]
     for slot in slots:
         kind = slot["k"]
         parts += [kind, base36(slot["x"]), base36(slot["y"])]
         if kind == "V":
             parts += [base36(slot["w"]), str(slot["size"]), slot["align"]]
+            if is_v3:
+                parts.append("1" if slot.get("trend") else "0")
         elif kind == "P":
             parts.append(base36(slot["w"]))
         elif kind == "F":
@@ -46,7 +79,10 @@ def pack_description(
     for tap in taps:
         parts.append("T")
         parts += [base36(tap[key]) for key in ("x", "y", "w", "h")]
-        parts.append("1" if tap["confirm"] else "0")
+        if tap.get("kind") == "select":
+            parts.append("2")
+        else:
+            parts.append("1" if tap["confirm"] else "0")
     return "".join(parts)
 
 
@@ -96,6 +132,12 @@ def build_attributes(
     texts: Sequence[str],
     marks: Sequence[str],
     picture: str | None = None,
+    *,
+    fmt: int | None = None,
+    trends: Sequence[str] | None = None,
+    tap_names: Sequence[str] | None = None,
+    alarm_names: Sequence[Sequence[str]] | None = None,
+    active_alarms: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Return the attributes of the main entity.
 
@@ -105,8 +147,9 @@ def build_attributes(
     count. If they make the attributes too large, the texts are shortened by their
     size in JSON, so that Tessera never has to cut a list.
     """
-    attributes = {
-        "fmt": FMT_PLAIN if picture is None else FMT,
+    eff_fmt = (FMT_PLAIN if picture is None else FMT_TINTED) if fmt is None else fmt
+    attributes: dict[str, Any] = {
+        "fmt": eff_fmt,
         "rev": rev,
         **({} if picture is None else {"p": picture}),
         "n": len(marks),
@@ -115,6 +158,19 @@ def build_attributes(
         "v": split_chunks("|".join(texts)),
         "s": split_chunks("".join(marks)),
     }
+    if eff_fmt >= FMT:
+        if trends is not None and any(ch != "." for ch in trends):
+            attributes["t"] = split_chunks("".join(trends))
+        if tap_names is not None and any(tap_names):
+            attributes["tn"] = split_chunks("|".join(clean_name(n) for n in tap_names))
+        if alarm_names is not None and any(group for group in alarm_names):
+            packed_an = ";".join(
+                "|".join(clean_name(n, alarm=True) for n in group[:MAX_ALARM_NAMES])
+                for group in alarm_names
+            )
+            attributes["an"] = split_chunks(packed_an)
+            if active_alarms is not None:
+                attributes["a"] = split_chunks("|".join(active_alarms))
     if attribute_bytes(attributes) > MAX_LIVE_BYTES:
         attributes["v"] = split_chunks("|".join(map(shorten_for_json, texts)))
     return attributes
@@ -128,7 +184,12 @@ def attribute_bytes(attributes: Mapping[str, Any]) -> int:
 
 
 def worst_case_bytes(
-    description: str, slots: Sequence[Mapping[str, Any]], tinted: bool = False
+    description: str,
+    slots: Sequence[Mapping[str, Any]],
+    tinted: bool = False,
+    *,
+    fmt: int = FMT_PLAIN,
+    taps: Sequence[Mapping[str, Any]] = (),
 ) -> int:
     """Return the size of the attributes when every value has the longest text.
 
@@ -138,6 +199,29 @@ def worst_case_bytes(
     """
     longest = {"V": "x" * MAX_TEXT_BYTES, "P": "100", "A": "100"}
     texts = [longest.get(slot["k"], "") for slot in slots]
+    trends: list[str] | None = None
+    tap_names: list[str] | None = None
+    alarm_names: list[list[str]] | None = None
+    active_alarms: list[str] | None = None
+    if fmt >= FMT:
+        if any(slot["k"] == "V" and slot.get("trend") for slot in slots):
+            trends = [
+                "+" if slot["k"] == "V" and slot.get("trend") else "." for slot in slots
+            ]
+        if any(tap.get("name") for tap in taps):
+            tap_names = [clean_name(str(tap.get("name") or "")) for tap in taps]
+        bells = [slot for slot in slots if slot["k"] == "A"]
+        if any(b.get("names") for b in bells):
+            alarm_names = [
+                [
+                    clean_name(str(n), alarm=True)
+                    for n in (b.get("names") or [])[:MAX_ALARM_NAMES]
+                ]
+                for b in bells
+            ]
+            active_alarms = [
+                "".join(_BASE36[i] for i in range(len(group))) for group in alarm_names
+            ]
     return attribute_bytes(
         build_attributes(
             "0" * 8,
@@ -146,5 +230,10 @@ def worst_case_bytes(
             texts,
             ["-"] * len(slots),
             "0" * 8 if tinted else None,
+            fmt=fmt if fmt >= FMT else (FMT_TINTED if tinted else FMT_PLAIN),
+            trends=trends,
+            tap_names=tap_names,
+            alarm_names=alarm_names,
+            active_alarms=active_alarms,
         )
     )

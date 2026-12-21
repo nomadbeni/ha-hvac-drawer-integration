@@ -16,9 +16,12 @@ from .const import (
     ERR_TOO_BIG,
     FMT,
     FMT_PLAIN,
+    FMT_TINTED,
     MAX_ALARM_CONDITIONS,
     MAX_ALARM_ENTITIES,
+    MAX_ALARM_NAMES,
     MAX_BYTES,
+    MAX_LABEL_NAME_BYTES,
     MAX_NAME,
     MAX_PREFIX,
     MAX_RULES,
@@ -30,11 +33,12 @@ from .const import (
     MAX_TAPS,
     MIN_SIZE,
     MIN_TAP_SIZE,
+    SELECT_DOMAINS,
     SLUG_RE,
     TAP_DOMAINS,
 )
 from .evaluator import LOOKS, MARKS
-from .packer import pack_description, worst_case_bytes
+from .packer import clean_name, pack_description, worst_case_bytes
 
 _ENTITY_RE = re.compile(r"[a-z_]+\.[a-z0-9_]+\Z")
 _ATTRIBUTE_RE = re.compile(r"[A-Za-z0-9_]{1,64}\Z")
@@ -226,6 +230,7 @@ def _slot(value: Any, path: str) -> dict[str, Any]:
             optional("prefix", _text, 0, MAX_PREFIX)
             optional("suffix", _text, 0, MAX_SUFFIX)
             optional("rules", _rules)
+            optional("trend", _boolean)
         case "M":
             optional("entity", _entity)
             optional("rules", _rules)
@@ -266,15 +271,30 @@ def _slot(value: Any, path: str) -> dict[str, Any]:
                 )
             ]
             slot.update(_alarm_fields(data, path))
+            if data.get("names") is not None:
+                where = f"{path}.names"
+                raw_names = _list(data["names"], where, MAX_ALARM_NAMES)
+                slot["names"] = [
+                    clean_name(
+                        _text(item, f"{where}[{idx}]", 0, 120),
+                        MAX_LABEL_NAME_BYTES,
+                        alarm=True,
+                    )
+                    for idx, item in enumerate(raw_names)
+                ]
     return slot
 
 
 def _tap(value: Any, path: str) -> dict[str, Any]:
     data = _object(value, path)
     entity = _entity(data.get("entity"), f"{path}.entity")
-    if entity.split(".", 1)[0] not in TAP_DOMAINS:
-        raise _bad(f"{path}.entity", f"must be one of {', '.join(TAP_DOMAINS)}")
-    return {
+    kind = "toggle"
+    if data.get("kind") is not None:
+        kind = _choice(data.get("kind"), f"{path}.kind", ("toggle", "select"))
+    allowed = SELECT_DOMAINS if kind == "select" else TAP_DOMAINS
+    if entity.split(".", 1)[0] not in allowed:
+        raise _bad(f"{path}.entity", f"must be one of {', '.join(allowed)}")
+    tap: dict[str, Any] = {
         "x": _integer(data.get("x"), f"{path}.x", 0, MAX_SIZE),
         "y": _integer(data.get("y"), f"{path}.y", 0, MAX_SIZE),
         "w": _integer(data.get("w"), f"{path}.w", MIN_TAP_SIZE, MAX_SIZE),
@@ -282,6 +302,13 @@ def _tap(value: Any, path: str) -> dict[str, Any]:
         "entity": entity,
         "confirm": _boolean(data.get("confirm"), f"{path}.confirm"),
     }
+    if kind == "select":
+        tap["kind"] = "select"
+    if data.get("name") is not None:
+        tap["name"] = clean_name(
+            _text(data["name"], f"{path}.name", 0, 120), MAX_LABEL_NAME_BYTES
+        )
+    return tap
 
 
 def _colors(value: Any) -> dict[str, dict[str, str]]:
@@ -309,8 +336,9 @@ def validate_slug(value: Any) -> str:
 
 def validate_schematic(data: Mapping[str, Any]) -> dict[str, Any]:
     """Return the checked description of a schematic, without the pictures."""
-    fmt = _choice(data.get("fmt"), "fmt", (FMT_PLAIN, FMT))
+    fmt = _choice(data.get("fmt"), "fmt", (FMT_PLAIN, FMT_TINTED, FMT))
     result: dict[str, Any] = {
+        "fmt": fmt,
         "slug": validate_slug(data.get("slug")),
         # Control characters take six bytes each in the display's data. They are
         # replaced, not refused: a stored schematic may have them.
@@ -326,7 +354,7 @@ def validate_schematic(data: Mapping[str, Any]) -> dict[str, Any]:
     result["slots"] = [_slot(item, f"slots[{i}]") for i, item in enumerate(slots)]
     result["taps"] = [_tap(item, f"taps[{i}]") for i, item in enumerate(taps)]
     # Present only in a schematic with state colours; then its pictures must come too.
-    if fmt == FMT and data.get("colors") is not None:
+    if fmt >= FMT_TINTED and data.get("colors") is not None:
         result["colors"] = _colors(data["colors"])
     if (size := schematic_bytes(result)) > MAX_BYTES:
         raise PublishError(
@@ -340,12 +368,20 @@ def validate_schematic(data: Mapping[str, Any]) -> dict[str, Any]:
 def schematic_description(schematic: Mapping[str, Any]) -> str:
     """Return the packed description of a checked schematic."""
     return pack_description(
-        schematic["width"], schematic["height"], schematic["slots"], schematic["taps"]
+        schematic["width"],
+        schematic["height"],
+        schematic["slots"],
+        schematic["taps"],
+        fmt=schematic.get("fmt", FMT_PLAIN),
     )
 
 
 def schematic_bytes(schematic: Mapping[str, Any]) -> int:
     """Return the worst-case attribute size of a checked schematic."""
     return worst_case_bytes(
-        schematic_description(schematic), schematic["slots"], "colors" in schematic
+        schematic_description(schematic),
+        schematic["slots"],
+        "colors" in schematic,
+        fmt=schematic.get("fmt", FMT_PLAIN),
+        taps=schematic["taps"],
     )

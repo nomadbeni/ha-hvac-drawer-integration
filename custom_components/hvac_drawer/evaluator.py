@@ -411,3 +411,81 @@ def slot_entities(slot: Mapping[str, Any]) -> set[str]:
         conditions.extend(alarm.get("alarm_when") or ())
     found.update(when.get("entity") for when in conditions if when)
     return {entity for entity in found if entity}
+
+
+def trend_threshold(slot: Mapping[str, Any]) -> float:
+    """Return the minimum change needed to show a rising/falling trend mark."""
+    precision = slot.get("precision")
+    if (
+        isinstance(precision, int)
+        and not isinstance(precision, bool)
+        and 0 <= precision <= 6
+    ):
+        return float(10 ** (-precision))
+    return 0.1
+
+
+def compute_trend(
+    samples: Iterable[tuple[float, float]],
+    now_ts: float,
+    slot: Mapping[str, Any],
+    window_s: float = 600.0,
+) -> str:
+    """Return '+', '-', '=' or '.' from timestamped numeric samples within window_s."""
+    cutoff = now_ts - window_s
+    kept = [s for s in samples if s[0] >= cutoff]
+    if len(kept) < 2:
+        return "."
+    delta = kept[-1][1] - kept[0][1]
+    thresh = trend_threshold(slot)
+    if delta >= thresh - 1e-12:
+        return "+"
+    if delta <= -thresh + 1e-12:
+        return "-"
+    return "="
+
+
+def evaluate_alarm_indices(
+    slot: Mapping[str, Any], states: StateMap, max_names: int = 12
+) -> str:
+    """Return base36 indices (0..b) of active entities in the first max_names entries."""
+    base36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = []
+    for idx, item in enumerate(slot.get("entities", ())[:max_names]):
+        if alarm_active(item, states, slot):
+            out.append(base36[idx])
+    return "".join(out)
+
+
+def downsample_history(
+    points: list[tuple[float, float | None]],
+    max_points: int = 60,
+    precision: int | None = None,
+    start_ts: float | None = None,
+    end_ts: float | None = None,
+) -> list[float | None]:
+    """Bucket (timestamp, value) points evenly across [start_ts, end_ts] with forward-fill."""
+    if not points:
+        return []
+    digits = precision if isinstance(precision, int) and 0 <= precision <= 6 else 1
+    ordered = sorted(points, key=lambda p: p[0])
+    start = ordered[0][0] if start_ts is None else start_ts
+    end = ordered[-1][0] if end_ts is None else end_ts
+    span = max(1e-6, end - start)
+    buckets: list[list[float]] = [[] for _ in range(max_points)]
+    last: float | None = None
+    for t, v in ordered:
+        if t < start:
+            if v is not None:
+                last = round(v, digits)
+            continue
+        if t > end or v is None:
+            continue
+        idx = min(max_points - 1, max(0, int(((t - start) / span) * max_points)))
+        buckets[idx].append(v)
+    out: list[float | None] = []
+    for b in buckets:
+        if b:
+            last = round(sum(b) / len(b), digits)
+        out.append(last)
+    return out

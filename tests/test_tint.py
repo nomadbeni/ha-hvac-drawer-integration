@@ -190,7 +190,7 @@ async def test_missing_tint_is_not_found(
             "colors.dark.r",
         ),
         ({"colors": []}, "invalid_format", "colors"),
-        ({"fmt": 3}, "invalid_format", "fmt"),
+        ({"fmt": 4}, "invalid_format", "fmt"),
     ],
 )
 async def test_refused(
