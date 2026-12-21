@@ -14,7 +14,7 @@ permissions:
 # kell átírni, ha a szerződés vagy a kártya kiértékelése változik (AGENTS.md).
 env:
   # nomadbeni/ha-hvac-drawer main a #44 és #45 beolvasztása után (1.7.0, kiadatlan; címke nincs hozzá)
-  CARD_REF: bcdbe26a5e09dd9c7ce8450f42f02f5e2fbf3c14
+  CARD_REF: 8f5236b943c7e94a2b2c8660bf614568b4ee9aeb
   # nomadbeni/tessera-hvac-drawer 0.6.2 (a main ág a #19 és #20 beolvasztása után; címke nincs hozzá)
   TESSERA_REF: 5d5fb2de10b7339f6747aee3a151d596f4ed000e
 
