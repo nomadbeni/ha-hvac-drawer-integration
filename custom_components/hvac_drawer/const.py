@@ -12,9 +12,17 @@ VERSION: Final = "0.2.0"
 LOGGER: Final = logging.getLogger(__package__)
 
 # Shared contract: docs/DISPLAY.md.
-# 1: no state colours (older cards), 2: with state colours.
-FMT: Final = 2
+# 1: no state colours (older cards), 2: with state colours, 3: names, trend, history, alarm list.
+FMT: Final = 3
+FMT_TINTED: Final = 2
 FMT_PLAIN: Final = 1
+MAX_LABEL_NAME_BYTES: Final = 24
+MAX_ALARM_NAMES: Final = 12
+TREND_WINDOW_S: Final = 600.0
+HISTORY_HOURS: Final = (1, 24, 168)
+HISTORY_MAX_POINTS: Final = 60
+HISTORY_MAX_BYTES: Final = 2800
+HISTORY_RATE_S: Final = 2.0
 MAX_SCHEMATICS: Final = 20
 MAX_SLOTS: Final = 120
 MAX_TAPS: Final = 40

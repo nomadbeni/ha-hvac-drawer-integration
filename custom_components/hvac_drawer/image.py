@@ -49,7 +49,9 @@ class SchematicImage(ImageEntity):
 
     _attr_content_type = "image/png"
     _attr_has_entity_name = True
-    _unrecorded_attributes = frozenset({"fmt", "rev", "p", "n", "alt", "d", "v", "s"})
+    _unrecorded_attributes = frozenset(
+        {"fmt", "rev", "p", "n", "alt", "d", "v", "s", "t", "tn", "an", "a"}
+    )
 
     def __init__(
         self,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Any
@@ -32,16 +32,29 @@ from .const import (
     DOMAIN,
     ERR_TOO_BIG,
     FMT,
+    HISTORY_MAX_BYTES,
+    HISTORY_MAX_POINTS,
+    HISTORY_RATE_S,
     LOGGER,
     MARK_DELAY,
+    MAX_ALARM_NAMES,
     MAX_SCHEMATICS,
     PICTURE_DIR,
     PICTURE_INTERVAL,
     REV_RE,
     STORAGE_VERSION,
     TEXT_INTERVAL,
+    TREND_WINDOW_S,
 )
-from .evaluator import evaluate_body, evaluate_slot, slot_entities
+from .evaluator import (
+    compute_trend,
+    downsample_history,
+    evaluate_alarm_indices,
+    evaluate_body,
+    evaluate_slot,
+    slot_entities,
+    to_number,
+)
 from .packer import build_attributes, clean_text
 from .validation import (
     PublishError,
@@ -116,8 +129,15 @@ class Schematic:
         # What is on the display, and what was evaluated last.
         self._texts: list[str] = [""] * len(config["slots"])
         self._marks: list[str] = ["-"] * len(config["slots"])
+        self._trends: list[str] = ["."] * len(config["slots"])
+        self._trend_samples: dict[int, list[tuple[float, float]]] = {}
+        self._active_alarms: list[str] = [
+            "" for slot in config["slots"] if slot["k"] == "A"
+        ]
         self._shown_texts: list[str] = []
         self._shown_marks: list[str] = []
+        self._shown_trends: list[str] = []
+        self._shown_active_alarms: list[str] = []
         self._shown_at = float("-inf")
         # Slot index -> state character of the symbols that take a state colour.
         self._bodies: dict[int, str] = {}
@@ -190,9 +210,16 @@ class Schematic:
     def _async_mark_timer(self, _now: datetime) -> None:
         self._cancel_mark_timer = None
         self._evaluate()
-        if self._marks != self._shown_marks or self._picture_due():
+        if (
+            self._marks != self._shown_marks
+            or self._active_alarms != self._shown_active_alarms
+            or self._picture_due()
+        ):
             self._show()
-        elif self._texts != self._shown_texts and self._cancel_text_timer is None:
+        elif (
+            (self._texts != self._shown_texts or self._trends != self._shown_trends)
+            and self._cancel_text_timer is None
+        ):
             wait = self._shown_at + TEXT_INTERVAL - self.hass.loop.time()
             if wait <= 0:
                 self._show()
@@ -205,7 +232,7 @@ class Schematic:
     def _async_text_timer(self, _now: datetime) -> None:
         self._cancel_text_timer = None
         # A change after the last evaluation has its own mark timer.
-        if self._texts != self._shown_texts:
+        if self._texts != self._shown_texts or self._trends != self._shown_trends:
             self._show()
 
     @callback
@@ -259,10 +286,35 @@ class Schematic:
             for entity_id in needed
             if (state := self.hass.states.get(entity_id)) is not None
         }
+        now_ts = self.hass.loop.time()
+        bell_pos = {
+            slot_idx: pos
+            for pos, slot_idx in enumerate(
+                i for i, s in enumerate(self.config["slots"]) if s["k"] == "A"
+            )
+        }
         for index, slot in slots:
             text, mark = evaluate_slot(slot, states, self.config["decimal"])
             self._texts[index] = clean_text(text)
             self._marks[index] = mark
+            if slot["k"] == "V" and slot.get("trend"):
+                st = states.get(slot["entity"])
+                attr = slot.get("attribute")
+                raw = (
+                    st.get("attributes", {}).get(attr)
+                    if st and attr
+                    else (st.get("state") if st else None)
+                )
+                num = to_number(raw) if st and st.get("state") not in ("unavailable", "unknown") else None
+                buf = [s for s in self._trend_samples.get(index, []) if s[0] >= now_ts - TREND_WINDOW_S]
+                if num is not None:
+                    buf.append((now_ts, num))
+                self._trend_samples[index] = buf
+                self._trends[index] = compute_trend(buf, now_ts, slot, TREND_WINDOW_S)
+            if slot["k"] == "A":
+                self._active_alarms[bell_pos[index]] = evaluate_alarm_indices(
+                    slot, states, MAX_ALARM_NAMES
+                )
             if self.tinted and slot["k"] == "M":
                 self._bodies[index] = evaluate_body(slot, states)
 
@@ -276,6 +328,8 @@ class Schematic:
             self._next_picture()
         self._shown_texts = list(self._texts)
         self._shown_marks = list(self._marks)
+        self._shown_trends = list(self._trends)
+        self._shown_active_alarms = list(self._active_alarms)
         self._shown_at = self.hass.loop.time()
         self.async_write()
 
@@ -283,6 +337,11 @@ class Schematic:
     def async_write(self) -> None:
         """Rebuild the attributes and write the main entity."""
         light = self.entities.get("light")
+        fmt = self.config.get("fmt", FMT if self.tinted else 1)
+        bells = [s for s in self.config["slots"] if s["k"] == "A"]
+        has_alarm_names = any(b.get("names") for b in bells)
+        has_tap_names = any(t.get("name") for t in self.config.get("taps", ()))
+        has_trends = any(s["k"] == "V" and s.get("trend") for s in self.config["slots"])
         self.attributes = build_attributes(
             self.rev,
             light.entity_id if light else "",
@@ -290,6 +349,17 @@ class Schematic:
             self._shown_texts,
             self._shown_marks,
             self.picture,
+            fmt=fmt,
+            trends=self._shown_trends if (fmt >= FMT and has_trends) else None,
+            tap_names=[t.get("name", "") for t in self.config["taps"]]
+            if (fmt >= FMT and has_tap_names)
+            else None,
+            alarm_names=[b.get("names", []) for b in bells]
+            if (fmt >= FMT and has_alarm_names)
+            else None,
+            active_alarms=self._shown_active_alarms
+            if (fmt >= FMT and has_alarm_names)
+            else None,
         )
         if main := self.entities.get("dark"):
             main.async_write_ha_state()
@@ -312,6 +382,7 @@ class SchematicManager:
         self._closed = False
         # Stored schematics that could not be read, kept as they are.
         self._damaged: list[Any] = []
+        self._history_last: dict[tuple[str, int], float] = {}
 
     def _new_store(self) -> Store[dict[str, Any]]:
         return Store(
@@ -326,7 +397,9 @@ class SchematicManager:
         data = data or {}
         for item in data.get("schematics", []):
             try:
-                config = validate_schematic({**item["config"], "fmt": FMT})
+                raw_cfg = item["config"]
+                default_fmt = 2 if isinstance(raw_cfg, dict) and "colors" in raw_cfg else 1
+                config = validate_schematic({"fmt": default_fmt, **raw_cfg})
                 rev = item["rev"]
                 updated = dt_util.parse_datetime(item["updated"], raise_on_error=True)
                 if not REV_RE.match(rev):
@@ -639,6 +712,91 @@ class SchematicManager:
             if self.entity_id(slug) == entity_id:
                 return schematic
         return None
+
+    async def async_history(
+        self, entity_id: str, rev: str, slot_index: int, hours: int
+    ) -> dict[str, Any]:
+        """Return downsampled history for one published V slot (no entity_id leaked)."""
+        schematic = self.async_find(entity_id)
+        if schematic is None:
+            raise PublishError("not_found", f"entity_id: no schematic for {entity_id}")
+        if schematic.rev != rev:
+            raise PublishError("stale_rev", "rev: schematic has changed")
+        slots = schematic.config["slots"]
+        if not 0 <= slot_index < len(slots) or slots[slot_index]["k"] != "V":
+            raise PublishError("not_trend", "slot: not a value slot")
+        slot = slots[slot_index]
+        target = slot.get("entity")
+        if not target:
+            raise PublishError("not_trend", "slot: no entity bound")
+        now = self.hass.loop.time()
+        key = (schematic.slug, slot_index)
+        if now - self._history_last.get(key, float("-inf")) < HISTORY_RATE_S:
+            raise PublishError("too_often", "history: wait 2 seconds between requests")
+        self._history_last[key] = now
+
+        end_dt = dt_util.utcnow()
+        start_dt = end_dt - timedelta(hours=hours)
+        raw_points: list[tuple[float, float | None]] = []
+        try:
+            from homeassistant.components.recorder import history as rec_history
+
+            rows = await self.hass.async_add_executor_job(
+                rec_history.state_changes_during_period,
+                self.hass,
+                start_dt,
+                end_dt,
+                target,
+            )
+            states = rows.get(target, []) if isinstance(rows, dict) else []
+            attr = slot.get("attribute")
+            for st in states:
+                val = st.attributes.get(attr) if attr else st.state
+                num = (
+                    None
+                    if st.state in ("unavailable", "unknown")
+                    else to_number(val)
+                )
+                raw_points.append((st.last_updated.timestamp(), num))
+        except Exception:
+            raw_points = []
+
+        if not raw_points:
+            # Fallback to in-memory samples if recorder has nothing / is absent.
+            mem = schematic._trend_samples.get(slot_index, [])
+            raw_points = [(t, v) for t, v in mem]
+
+        if not raw_points:
+            raise PublishError("no_history", "history: no numeric history available")
+
+        vals = [v for _, v in raw_points if v is not None]
+        if not vals:
+            raise PublishError("no_history", "history: no numeric history available")
+
+        prec = slot.get("precision")
+        digits = prec if isinstance(prec, int) and 0 <= prec <= 6 else 1
+        pts = downsample_history(raw_points, HISTORY_MAX_POINTS, digits)
+        st_now = self.hass.states.get(target)
+        unit = slot.get("suffix")
+        if unit is None and not slot.get("attribute") and st_now is not None:
+            unit = st_now.attributes.get("unit_of_measurement")
+        name = ""
+        if st_now is not None:
+            fn = st_now.attributes.get("friendly_name")
+            if isinstance(fn, str):
+                name = clean_text(fn)
+        result: dict[str, Any] = {
+            "ok": True,
+            "hours": hours,
+            "min": round(min(vals), digits),
+            "max": round(max(vals), digits),
+            "unit": str(unit or "")[:12],
+            "name": name,
+            "p": pts,
+        }
+        while len(json_bytes(result)) > HISTORY_MAX_BYTES and len(result["p"]) > 8:
+            result["p"] = result["p"][::2]
+        return result
 
 
 def _damaged_slug(item: Any) -> str | None:
