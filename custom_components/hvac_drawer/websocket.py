@@ -21,6 +21,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_publish)
     websocket_api.async_register_command(hass, ws_remove)
     websocket_api.async_register_command(hass, ws_history)
+    websocket_api.async_register_command(hass, ws_options)
 
 
 @callback
@@ -151,6 +152,29 @@ async def ws_history(
         result = await manager.async_history(
             msg["entity_id"], msg["rev"], msg["slot"], msg["hours"]
         )
+    except PublishError as err:
+        connection.send_error(msg["id"], err.code, err.message)
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/options",
+        vol.Required("entity_id"): str,
+        vol.Required("rev"): str,
+        vol.Required("index"): int,
+    }
+)
+@callback
+def ws_options(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return live options for one published select tap area."""
+    if (manager := _get_manager(hass, connection, msg)) is None:
+        return
+    try:
+        result = manager.async_options(msg["entity_id"], msg["rev"], msg["index"])
     except PublishError as err:
         connection.send_error(msg["id"], err.code, err.message)
         return

@@ -19,3 +19,28 @@ tap:
           min: 0
           max: 39
           mode: box
+select:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: hvac_drawer
+          domain: image
+    rev:
+      required: true
+      example: "0a1b2c3d"
+      selector:
+        text:
+    index:
+      required: true
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 39
+          mode: box
+    option:
+      required: true
+      selector:
+        text:

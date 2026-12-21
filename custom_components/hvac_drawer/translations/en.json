@@ -18,6 +18,9 @@
     }
   },
   "exceptions": {
+    "invalid_option": {
+      "message": "The selected option is not in the entity's current options list."
+    },
     "not_loaded": {
       "message": "The HVAC Drawer integration is not loaded."
     },
@@ -53,6 +56,28 @@
         "index": {
           "name": "Index",
           "description": "Number of the tap area, starting from 0."
+        }
+      }
+    },
+    "select": {
+      "name": "Select option",
+      "description": "Sets the option of a select or input_select entity behind a tap area of a schematic. The display calls this action.",
+      "fields": {
+        "entity_id": {
+          "name": "Schematic",
+          "description": "The main image entity of the schematic."
+        },
+        "rev": {
+          "name": "Version",
+          "description": "The rev attribute of the entity. With any other value nothing is changed."
+        },
+        "index": {
+          "name": "Index",
+          "description": "Number of the tap area, starting from 0."
+        },
+        "option": {
+          "name": "Option",
+          "description": "The option to set; must match one of the entity's current options."
         }
       }
     }
