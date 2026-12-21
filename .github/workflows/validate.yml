@@ -16,7 +16,7 @@ env:
   # nomadbeni/ha-hvac-drawer feat-select-picker (#52)
   CARD_REF: 21911fdb2dacbee433df936a8c5cd55786a022c2
   # nomadbeni/tessera-hvac-drawer feat-select-picker (#52)
-  TESSERA_REF: cb84afaecf492ce5cbf00ada577e39bbbd5011eb
+  TESSERA_REF: 5364fe7ed3deda27ce24004d0a9c4b3604f27b57
 
 jobs:
   hassfest:

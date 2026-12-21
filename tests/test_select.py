@@ -88,3 +88,43 @@ async def test_select_options_ws_and_service(
         blocking=True,
     )
     assert called == [{"entity_id": SEL, "option": "Kézi"}]
+
+    # Negative tests: invalid option, stale rev, non-select index.
+    from homeassistant.exceptions import HomeAssistantError
+    import pytest
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "hvac_drawer",
+            "select",
+            {"entity_id": MAIN, "rev": rev, "index": 1, "option": "NincsIlyen"},
+            blocking=True,
+        )
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "hvac_drawer",
+            "select",
+            {"entity_id": MAIN, "rev": "00000000", "index": 1, "option": "Kézi"},
+            blocking=True,
+        )
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "hvac_drawer",
+            "select",
+            {"entity_id": MAIN, "rev": rev, "index": 0, "option": "Kézi"},
+            blocking=True,
+        )
+    assert len(called) == 1
+
+    # >12 options capped at 12 and options >63 UTF-8 bytes skipped.
+    many_opts = ["x" * 64] + [f"Opt {i}" for i in range(15)]
+    hass.states.async_set(
+        SEL, "Opt 0", {"friendly_name": "Keringtető üzemmód", "options": many_opts}
+    )
+    await client.send_json_auto_id(
+        {"type": "hvac_drawer/options", "entity_id": MAIN, "rev": rev, "index": 1}
+    )
+    ans2 = await client.receive_json()
+    assert ans2["success"], ans2
+    assert len(ans2["result"]["options"]) == 12
+    assert ans2["result"]["options"][0] == "Opt 0"

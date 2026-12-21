@@ -829,22 +829,30 @@ class SchematicManager:
         target = tap["entity"]
         st = self.hass.states.get(target)
         raw_opts = st.attributes.get("options") if st is not None else None
-        opts = (
-            [str(o) for o in raw_opts[:MAX_SELECT_OPTIONS] if isinstance(o, str)]
-            if isinstance(raw_opts, list)
-            else []
-        )
+        opts: list[str] = []
+        if isinstance(raw_opts, list):
+            for raw in raw_opts:
+                if not isinstance(raw, str):
+                    continue
+                if len(raw.encode("utf-8")) > 63:
+                    continue
+                opts.append(raw)
+                if len(opts) >= MAX_SELECT_OPTIONS:
+                    break
         name = tap.get("name") or ""
         if not name and st is not None:
             fn = st.attributes.get("friendly_name")
             if isinstance(fn, str):
                 name = clean_text(fn)
-        return {
+        result: dict[str, Any] = {
             "ok": True,
             "name": name,
             "current": st.state if st is not None else "",
             "options": opts,
         }
+        while len(json_bytes(result)) > HISTORY_MAX_BYTES and result["options"]:
+            result["options"].pop()
+        return result
 
 
 def _damaged_slug(item: Any) -> str | None:
