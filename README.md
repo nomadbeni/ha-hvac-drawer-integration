@@ -1,5 +1,7 @@
 # HVAC Drawer – Home Assistant integráció
 
+> **Fontos:** ez a tároló **nem önálló termék**, hanem a [HVAC Drawer](https://github.com/nomadbeni/ha-hvac-drawer) kártya kiegészítő része. A fő kártya nélkül nem használható (önmagában nem tartalmaz rajzszerkesztőt és nem jelenít meg folyamatábrát). Teljes képes funkcióleírás: [HVAC Drawer – `docs/FEATURES.md`](https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/FEATURES.md).
+
 A [HVAC Drawer](https://github.com/nomadbeni/ha-hvac-drawer) kártyával rajzolt gépészeti folyamatábrákat teszi elérhetővé [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) kijelzőknek. A kártya elküldi a kész háttérképet és az élő elemek leírását, az integráció tárolja ezeket, és folyamatosan kiszámolja az értékeket és állapotokat. A megjelenítést a [Tessera plugin](https://github.com/nomadbeni/tessera-hvac-drawer) végzi.
 
 Ha csak a Home Assistant irányítópultján használod a kártyát, erre az integrációra nincs szükséged.
@@ -92,6 +94,8 @@ Nem hivatalos termék. Nem áll kapcsolatban a Home Assistant / Open Home Founda
 ---
 
 ## English
+
+> **Important:** this repository is **not a standalone product**; it is a companion component of the [HVAC Drawer](https://github.com/nomadbeni/ha-hvac-drawer) card and cannot be used without it. Full visual feature guide (Hungarian): [`docs/FEATURES.md`](https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/FEATURES.md).
 
 Home Assistant integration that makes schematics drawn with the [HVAC Drawer](https://github.com/nomadbeni/ha-hvac-drawer) card available to [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) displays. The card sends a finished background picture and the description of the live elements; the integration stores them and keeps calculating the values and states. The [Tessera plugin](https://github.com/nomadbeni/tessera-hvac-drawer) shows them. You do not need this integration to use the card in a dashboard.
 
