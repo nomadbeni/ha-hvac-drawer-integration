@@ -10,6 +10,14 @@ on:
 permissions:
   contents: read
 
+# A közös szerződés (docs/DISPLAY.md, hvac-display fmt 2) rögzített társ-változatai. Itt, és csak itt
+# kell átírni, ha a szerződés vagy a kártya kiértékelése változik (AGENTS.md).
+env:
+  # nomadbeni/ha-hvac-drawer main a #44 és #45 beolvasztása után (1.7.0, kiadatlan; címke nincs hozzá)
+  CARD_REF: 279c243302f02bb7d246afe7a729f08003e2a600
+  # nomadbeni/tessera-hvac-drawer 0.6.2 (a main ág a #19 és #20 beolvasztása után; címke nincs hozzá)
+  TESSERA_REF: 0e2b892281b48275ab14073ce52e6324929b06eb
+
 jobs:
   hassfest:
     name: hassfest
@@ -26,11 +34,37 @@ jobs:
         with:
           category: integration
 
+  contract:
+    name: Közös szerződés
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: nomadbeni/ha-hvac-drawer
+          ref: ${{ env.CARD_REF }}
+          path: _peers/card
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: nomadbeni/tessera-hvac-drawer
+          ref: ${{ env.TESSERA_REF }}
+          path: _peers/tessera
+          persist-credentials: false
+      # A docs/DISPLAY.md és a tesztvektorok bájtra egyeznek-e a társ-tárolók rögzített másolatával;
+      # eltérésnél kiírja a különbséget, és a lépés elbukik.
+      - name: DISPLAY.md és tesztvektorok
+        run: python3 tools/check_contract.py --card _peers/card --tessera _peers/tessera
+
   tests:
     name: Tesztek
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14"
@@ -40,7 +74,19 @@ jobs:
         run: |
           ruff format --check .
           ruff check .
-      # A kártya JavaScript kódjával összevető két teszt itt kimarad (nincs HVAC_CARD_DIR), helyben kell
-      # futtatni (AGENTS.md). A közös tesztvektorok itt is lefutnak.
+      # A ruff után, hogy a kártya forrását ne ellenőrizze.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: nomadbeni/ha-hvac-drawer
+          ref: ${{ env.CARD_REF }}
+          path: _peers/card
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+      # A HVAC_CARD_DIR miatt a kártya JavaScript kódjával összevető tesztek is lefutnak; ha a mappa
+      # vagy a node hiányzik, elbuknak, nem maradnak ki.
       - name: pytest
+        env:
+          HVAC_CARD_DIR: ${{ github.workspace }}/_peers/card
         run: python -m pytest -n auto

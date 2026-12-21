@@ -69,3 +69,36 @@ Ellenőrzés: `ruff`, 423 teszt (a kártya kódjával összevetők is), új: `te
 - **Gyorsítótár:** egy lassabb válasz már nem szorítja ki az újabb képet.
 
 Ellenőrzés: `ruff`, 426 teszt, a kártya kódjával összevetők is. Nyitott: U-1 (megszakított törlés után maradó fájlok). A `v0.2.0-beta.1` próbakiadás még e javítások nélküli.
+
+## 2026-12-21 – Claude Opus 5.5 (Anthropic) – `szigoritasok` ág – az #1 és a #2 issue
+
+Független ellenőrzésre vár. A fejlesztést két friss alügynök végezte, a koordináló ügynök átnézte és összefűzte.
+
+**#1, kisebb szigorítások:**
+
+- `services.py`: az `index` csak `int` (a `bool` nem) vagy legfeljebb 3 számjegyből álló ASCII szöveg lehet; tört szám, a `2.0` sem. Az ESPHome szöveget küld, a `data_template` `int`-et.
+- `pictures.py`: `optimize=False`, `compress_level=6` (1280×1280 1 bites zajnál 3,3 s helyett 0,2 s, +11% méret; a kimenetnek nincs méretkorlátja, így eddig átmenő kép nem bukik el). Saját `MAX_PIXELS` (1280²) a fejlécből, a Pillow előtt; az `Image.MAX_IMAGE_PIXELS` globális, ezért változatlan.
+- Vezérlőkarakter a névben: már a 0.2.0 javította (szóközre cseréli). Új teszt rögzíti, hogy a JSON-méret nem nő.
+- U-1: `manager._async_clean_unknown` betöltéskor törli az ismeretlen rajzok képeit, `image` entitásait és eszközeit. Csak ha az index ép (`dict`, `schematics` lista), nincs olvashatatlan azonosítójú sérült bejegyzés, és nincs `.storage/hvac_drawer.corrupt.*` fájl (P3-2-vel összhangban). A bejegyzés betöltése előtt fut, ezért küldéssel nem versenyez.
+
+**#2, CI (csak ennek a tárolónak a része):**
+
+- `validate.yml`: `CARD_REF` = kártya `v1.7.0-beta.2` (784d852…), `TESSERA_REF` = Tessera `main` c209c18 (0.6.0, címke nincs). Új `contract` feladat (`tools/check_contract.py`, bájtra összevet, eltérésnél diff). A `tests` feladat node 24-gyel és `HVAC_CARD_DIR`-rel fut, a kártyás tesztek nem maradnak ki.
+- `test_parity.py`: beállított, de használhatatlan `HVAC_CARD_DIR` (nincs `node`, hiányzó forrás) mellett elbukik.
+- `requirements_test.txt`: `habluetooth==7.1.2`; a 10.x-szel a tesztcsomag `recover_adapter` cseréje hibát dobott, a CI következő futása is elbukott volna.
+- A GitHub témacímkék megvannak.
+
+Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya kódjával összevetőkkel együtt. A munkafolyamat a GitHubon még nem futott (`act` nincs). Valódi Home Assistanttal és kijelzővel nem futott.
+
+**Nyitva:**
+
+- #2 a társ-tárolókban: a kártya CI-jében build, `check.py`, összevetés a társakkal; a Tesseránál ASan tesztek, összevetés, `v0.6.0` címke (utána a `TESSERA_REF` arra írható).
+- Döntésre vár: a `friendly_name` nem számít bele a 2400/2410 bájtos keretbe; idézőjelekkel vagy emojikkal teli név JSON-ban hosszabb lehet. A Tessera oldalán kell megnézni, hogy beleszámít-e a 2600 bájtba.
+- Megszakadt első küldés után, index nélkül, a két kép a következő ép indexes indulásig marad.
+
+## 2026-12-21 – Claude (Anthropic) – szigoritasok – Közös szerződés és társ-változatok frissítése
+**Állapot:** kész; a tulajdonos jóváhagyásával beolvasztásra kerül
+
+- `docs/DISPLAY.md`: a Tessera-plugin 0.6.2 két új pontja bájtra azonosan átvéve (a kártyában és a pluginban ugyanez a szöveg van).
+- `validate.yml`: `CARD_REF` = kártya `main` 279c243 (#44, #45 után), `TESSERA_REF` = plugin `main` 0e2b892 (#19, #20 után, 0.6.2). Címke egyikhez sincs; új kiadás a tulajdonos döntése szerint az új funkciók után készül.
+- **Ellenőrzés:** `tools/check_contract.py` a két új `main`-nel: 3× ok. A nyitott PR-eket egy külső MI átnézte (blokkoló hiba nélkül; a tulajdonos beillesztette, jelentés a `docs/reviews/`-ba nem készült), a beolvasztást a tulajdonos 2026-12-21-én jóváhagyta.

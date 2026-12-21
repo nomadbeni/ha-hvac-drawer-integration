@@ -126,6 +126,8 @@ Elsőbbség: riasztás > nem elérhető > kézi üzem > szabály > alapértelmez
 
 - Kép címe: `/api/image_proxy/<entity_id>?v=<p>`, `fmt` 1-nél `?v=<rev>` (világos megjelenésnél az `alt` entitásé).
 - Ha csak a `p` változik, a régi kép az új megérkezéséig kint marad. Új `rev` esetén a régi kép azonnal eltűnik.
+- Ha az új címre a Tessera azt feleli, hogy nincs kép, a plugin 10 másodpercig még betöltést jelez (a Tessera magától újra kérdez), és csak utána írja ki, hogy a kép nem érkezett meg.
+- Ha a kint maradt régi kép 10 másodperc után sem cserélődött az új `p` szerintire, vagy a kép nem érkezett meg, a plugin a csempe jobb felső sarkában kis, üreges jelvényt rajzol (régi kép: kör óramutatókkal; nincs kép: négyzet áthúzott képpel), és a régi képnél ezt alul ki is írja. A 10 másodpercen belül megérkező kép nem villant jelvényt. Az élő értékek közben is frissek; a plugin a kapcsolat megszakadását nem látja, mert a Tessera erről nem szól a pluginnak.
 - A csempe üresen (nincs entitás) kiírja a **pontos belső méretét**: ezt kell a kártya küldésablakában megadni. Ha a kép mérete eltér, a plugin a kép tényleges keretéhez igazítja az élő elemeket, és jelzi, hogy újra kell küldeni.
 - Ha `d`, `v`, `s` darabszáma nem egyezik `n`-nel, hibát ír ki.
 - Koppintás `T` területre: `hvac_drawer.tap` művelet `{ "entity_id", "rev", "index" }` adattal. Az integráció eltérő `rev` esetén nem kapcsol.

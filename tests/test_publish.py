@@ -15,9 +15,14 @@ from homeassistant.util.file import WriteError
 from PIL import Image, PngImagePlugin
 import pytest
 
-from custom_components.hvac_drawer.const import MAX_LIVE_BYTES, TAP_DOMAINS
+from custom_components.hvac_drawer import pictures as pics
+from custom_components.hvac_drawer.const import MAX_LIVE_BYTES, MAX_SIZE, TAP_DOMAINS
 from custom_components.hvac_drawer.packer import attribute_bytes
-from custom_components.hvac_drawer.validation import schematic_bytes, validate_schematic
+from custom_components.hvac_drawer.validation import (
+    PublishError,
+    schematic_bytes,
+    validate_schematic,
+)
 
 from .helpers import (
     FAULT,
@@ -451,6 +456,41 @@ async def test_metadata_is_stripped(hass: HomeAssistant, publish, config_dir) ->
     dark = next(folder.glob("*-dark.png")).read_bytes()
     assert b"titok" not in dark
     assert b"tEXt" not in dark
+
+
+@pytest.mark.parametrize(
+    "size", [(MAX_SIZE + 1, MAX_SIZE), (MAX_SIZE, MAX_SIZE + 1), (20000, 10000)]
+)
+def test_pixel_limit_does_not_trust_the_caller(size) -> None:
+    """The limit holds even if the expected size were not checked before."""
+    with (
+        patch.object(Image, "open", side_effect=AssertionError("decoded")),
+        pytest.raises(PublishError) as error,
+    ):
+        pics.prepare_pictures(b64(png(*size, 0, "1")), b64(png()), size)
+    assert error.value.code == "bad_picture"
+    assert "too many pixels" in error.value.message
+
+
+async def test_reencoding_is_predictable(
+    hass: HomeAssistant, publish, config_dir
+) -> None:
+    """A fixed compression level without optimize, for every picture."""
+    pixels = Image.effect_noise((400, 300), 64).convert("RGB")
+    output = io.BytesIO()
+    pixels.save(output, "PNG", optimize=True)
+    with patch.object(
+        Image.Image, "save", autospec=True, wraps=Image.Image.save
+    ) as save:
+        assert (await publish(png_dark=b64(output.getvalue())))["success"]
+    # The first calls make the request's own light picture.
+    assert [call.kwargs for call in save.call_args_list[-2:]] == [
+        {"optimize": False, "compress_level": 6}
+    ] * 2
+    expected = io.BytesIO()
+    pixels.save(expected, "PNG", compress_level=6)
+    folder = config_dir / ".storage/hvac_drawer_pictures"
+    assert next(folder.glob("*-dark.png")).read_bytes() == expected.getvalue()
 
 
 async def test_unknown_fields_are_dropped(hass: HomeAssistant, entry, publish) -> None:

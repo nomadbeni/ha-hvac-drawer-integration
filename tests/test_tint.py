@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 import io
 from itertools import pairwise
+import json
 from typing import Any
 from unittest.mock import patch
 
@@ -257,3 +258,26 @@ async def test_control_characters_in_the_name(hass: HomeAssistant, publish) -> N
     assert (await publish(name="Kazán\x07ház\x85"))["success"]
     assert hass.states.get(MAIN).name.startswith("Kazán ház")
     assert (await publish(name="\x01\x02"))["error"]["code"] == "invalid_format"
+
+
+async def test_control_characters_do_not_grow_the_name(
+    hass: HomeAssistant, entry, publish, config_dir
+) -> None:
+    """Every control character is one byte in JSON, also in a stored old name."""
+    controls = "".join(map(chr, [*range(32), 0x7F, *range(0x80, 0xA0)]))
+    name = ("K" + controls)[:60]
+    assert (await publish(name=name))["success"]
+    shown = hass.states.get(MAIN).attributes["friendly_name"]
+    assert shown.isprintable()
+    assert len(json.dumps(shown, ensure_ascii=False).encode()) <= len(name) + 2
+
+    path = config_dir / ".storage/hvac_drawer"
+    data = json.loads(path.read_text("utf-8"))
+    data["data"]["schematics"][0]["config"]["name"] = name
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    path.write_text(json.dumps(data), "utf-8")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert list(entry.runtime_data.schematics) == ["kazanhaz"]
+    assert entry.runtime_data.schematics["kazanhaz"].config["name"].isprintable()
+    assert hass.states.get(MAIN).attributes["friendly_name"].isprintable()

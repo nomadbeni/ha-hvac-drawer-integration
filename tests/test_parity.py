@@ -222,10 +222,19 @@ def random_slot(rng: random.Random) -> dict[str, Any]:
     return slot
 
 
+# Only a missing HVAC_CARD_DIR skips: when it is set (as in the CI), a missing node or
+# card file is a failure, so the comparison cannot silently drop out.
 needs_card = pytest.mark.skipif(
-    not shutil.which("node") or not (Path(CARD) / "src/display/wire.js").is_file(),
-    reason="needs node and HVAC_CARD_DIR pointing to the card's repository",
+    not CARD, reason="needs HVAC_CARD_DIR pointing to the card's repository"
 )
+CARD_FILES = ["util.js", "alarms.js", "rules.js", "format.js", "display/wire.js"]
+
+
+@needs_card
+def test_card_dir_is_usable() -> None:
+    assert shutil.which("node"), "HVAC_CARD_DIR is set, but node is not installed"
+    missing = [f for f in CARD_FILES if not (Path(CARD) / "src" / f).is_file()]
+    assert not missing, f"HVAC_CARD_DIR={CARD} lacks src/{missing}"
 
 
 def run_card(cases: list[dict[str, Any]]) -> list[Any]:

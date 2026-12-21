@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from typing import Any
+
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TOGGLE
 from homeassistant.core import DOMAIN as HA_DOMAIN, HomeAssistant, ServiceCall, callback
@@ -12,14 +15,27 @@ import voluptuous as vol
 from .const import DOMAIN, MAX_TAPS, REV_RE
 from .websocket import async_get_manager
 
+_INDEX_RE = re.compile(r"[0-9]{1,3}\Z")
+
+
+def _index(value: Any) -> int:
+    """Accept a whole number, or its ASCII digits as text.
+
+    ESPHome sends every value as text. True, 1.9 or " 1" are refused rather than
+    turned into a valid index: a wrong tap must not toggle another entity.
+    """
+    if type(value) is int:
+        return value
+    if isinstance(value, str) and _INDEX_RE.match(value):
+        return int(value)
+    raise vol.Invalid("must be a whole number")
+
+
 TAP_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_ENTITY_ID): cv.entity_id,
         vol.Required("rev"): vol.All(str, vol.Match(REV_RE)),
-        # ESPHome sends every value as text.
-        vol.Required("index"): vol.All(
-            vol.Coerce(int), vol.Range(min=0, max=MAX_TAPS - 1)
-        ),
+        vol.Required("index"): vol.All(_index, vol.Range(min=0, max=MAX_TAPS - 1)),
     }
 )
 
