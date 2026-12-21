@@ -1,5 +1,13 @@
 # Változások
 
+## Kiadatlan
+
+- A `hvac_drawer.tap` művelet `index` mezője csak egész számot vagy számjegyekből álló szöveget fogad el; a `true`, a tört szám és a szóközös szöveg hibát ad, nem kapcsol át egy másik elemet.
+- A képek újrakódolása kiszámíthatóbb ideig tart: nagy, zajos képnél is gyors, cserébe a tárolt kép kissé (legfeljebb kb. 10%-kal) nagyobb lehet.
+- 1280×1280 képpontnál nagyobb képet az integráció már a kibontás előtt elutasít.
+- Induláskor az integráció törli a megszakadt küldés vagy törlés után maradt képeket, entitásokat és eszközöket, de csak ép indexnél, és nem akkor, ha a Home Assistant sérült indexet tett félre.
+- Fejlesztői: a CI a kártya rögzített változatával (v1.7.0-beta.2) is lefuttatja az összevető teszteket, és elbukik, ha a `docs/DISPLAY.md` vagy a közös tesztvektorok eltérnek a kártya és a Tessera plugin rögzített másolatától (`tools/check_contract.py`). A tesztfüggőségek közé bekerült a `habluetooth==7.1.2`, mert a frissebb változattal a tesztek el sem indultak.
+
 ## 0.2.0
 
 - **A gépek az állapotuk színét veszik fel a kijelző képén** (pl. járó szivattyú, égő láng), a kártyával azonos szabály szerint. Állapotváltáskor az integráció új képet készít, két kép között legalább 3 másodperccel; az állapotjel addig is friss.

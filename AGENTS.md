@@ -17,4 +17,6 @@ ruff format --check . && ruff check .
 HVAC_CARD_DIR=../ha-hvac-drawer pytest -n auto
 ```
 
-A `HVAC_CARD_DIR` a kártya tárolójának helye: ezzel a tesztek több tízezer véletlen esetet a kártya saját JavaScript kódjával is összevetnek (`node` kell hozzá). Nélküle ez a két teszt kimarad, **a CI-ben is**: az `evaluator.py` vagy a `packer.py` változtatása után helyben futtasd le. A közös tesztvektorok mindenhol lefutnak.
+A `HVAC_CARD_DIR` a kártya tárolójának helye: ezzel a tesztek több tízezer véletlen esetet a kártya saját JavaScript kódjával is összevetnek (`node` kell hozzá). Helyben nélküle ez a néhány teszt kimarad; ha be van állítva, de a mappa vagy a `node` hiányzik, elbuknak. A CI a kártya rögzített változatát (`CARD_REF` a `.github/workflows/validate.yml` elején) tölti le, és ezekkel a tesztekkel együtt fut. A közös tesztvektorok mindenhol lefutnak.
+
+A közös szerződés másolatait a `python3 tools/check_contract.py` veti össze a testvértárolókkal (alapból `../ha-hvac-drawer` és `../tessera-hvac-drawer`, vagy `--card`, `--tessera`): a `docs/DISPLAY.md`-nek és a `tests/fixtures/display-vectors.json`-nak bájtra egyeznie kell, eltérésnél kiírja a különbséget. A CI ugyanezt a `CARD_REF` és `TESSERA_REF` változatokkal futtatja. A szerződés vagy a kártya kiértékelésének változásakor a két hivatkozást (teljes commit SHA, mellette a verzió megjegyzésben) ugyanabban a változtatásban kell átírni.
