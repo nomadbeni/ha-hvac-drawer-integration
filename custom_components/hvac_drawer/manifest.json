@@ -4,6 +4,7 @@
   "codeowners": ["@nomadbeni"],
   "config_flow": true,
   "dependencies": ["http", "image", "websocket_api"],
+  "after_dependencies": ["recorder"],
   "documentation": "https://github.com/nomadbeni/ha-hvac-drawer-integration",
   "integration_type": "service",
   "iot_class": "calculated",

@@ -274,7 +274,11 @@ def _slot(value: Any, path: str) -> dict[str, Any]:
                 where = f"{path}.names"
                 raw_names = _list(data["names"], where, MAX_ALARM_NAMES)
                 slot["names"] = [
-                    clean_name(_text(item, f"{where}[{idx}]", 0, 120), MAX_LABEL_NAME_BYTES, alarm=True)
+                    clean_name(
+                        _text(item, f"{where}[{idx}]", 0, 120),
+                        MAX_LABEL_NAME_BYTES,
+                        alarm=True,
+                    )
                     for idx, item in enumerate(raw_names)
                 ]
     return slot
@@ -294,7 +298,9 @@ def _tap(value: Any, path: str) -> dict[str, Any]:
         "confirm": _boolean(data.get("confirm"), f"{path}.confirm"),
     }
     if data.get("name") is not None:
-        tap["name"] = clean_name(_text(data["name"], f"{path}.name", 0, 120), MAX_LABEL_NAME_BYTES)
+        tap["name"] = clean_name(
+            _text(data["name"], f"{path}.name", 0, 120), MAX_LABEL_NAME_BYTES
+        )
     return tap
 
 

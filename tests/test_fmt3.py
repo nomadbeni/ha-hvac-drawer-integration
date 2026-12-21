@@ -43,6 +43,8 @@ def test_fmt3_pack_description_and_clean_name() -> None:
     trimmed = clean_name(long_utf8, 24)
     assert len(trimmed.encode()) <= 24
     trimmed.encode("utf-8")  # valid UTF-8
+    # Exact UTF-8 boundary: 13x 'á' (26 B) must trim to 12x 'á' (24 B), matching JS.
+    assert len(clean_name("á" * 13, 24).encode()) == 24
 
 
 def test_fmt3_trend_and_alarm_indices() -> None:
@@ -55,11 +57,26 @@ def test_fmt3_trend_and_alarm_indices() -> None:
     # Sample outside 10-minute window ignored.
     assert compute_trend([(100.0, 10.0), (1000.0, 50.0)], 1000.0, slot) == "."
 
-    bell = {"k": "A", "entities": ["binary_sensor.a", "binary_sensor.b", "binary_sensor.c"]}
+    bell = {
+        "k": "A",
+        "entities": ["binary_sensor.a", "binary_sensor.b", "binary_sensor.c"],
+    }
     states = {
-        "binary_sensor.a": {"entity_id": "binary_sensor.a", "state": "on", "attributes": {"device_class": "problem"}},
-        "binary_sensor.b": {"entity_id": "binary_sensor.b", "state": "off", "attributes": {"device_class": "problem"}},
-        "binary_sensor.c": {"entity_id": "binary_sensor.c", "state": "on", "attributes": {"device_class": "safety"}},
+        "binary_sensor.a": {
+            "entity_id": "binary_sensor.a",
+            "state": "on",
+            "attributes": {"device_class": "problem"},
+        },
+        "binary_sensor.b": {
+            "entity_id": "binary_sensor.b",
+            "state": "off",
+            "attributes": {"device_class": "problem"},
+        },
+        "binary_sensor.c": {
+            "entity_id": "binary_sensor.c",
+            "state": "on",
+            "attributes": {"device_class": "safety"},
+        },
     }
     assert evaluate_alarm_indices(bell, states) == "02"
 
@@ -122,7 +139,13 @@ async def test_fmt3_history_ws_and_validation(
 
     # Valid history call returns compact points and never leaks sensor entity_id.
     await client.send_json_auto_id(
-        {"type": "hvac_drawer/history", "entity_id": MAIN, "rev": rev, "slot": 0, "hours": 24}
+        {
+            "type": "hvac_drawer/history",
+            "entity_id": MAIN,
+            "rev": rev,
+            "slot": 0,
+            "hours": 24,
+        }
     )
     ans = await client.receive_json()
     assert ans["success"], ans
@@ -135,7 +158,13 @@ async def test_fmt3_history_ws_and_validation(
 
     # Rate limit on immediate repeat.
     await client.send_json_auto_id(
-        {"type": "hvac_drawer/history", "entity_id": MAIN, "rev": rev, "slot": 0, "hours": 24}
+        {
+            "type": "hvac_drawer/history",
+            "entity_id": MAIN,
+            "rev": rev,
+            "slot": 0,
+            "hours": 24,
+        }
     )
     err = await client.receive_json()
     assert not err["success"]
@@ -143,7 +172,13 @@ async def test_fmt3_history_ws_and_validation(
 
     # Stale rev rejected.
     await client.send_json_auto_id(
-        {"type": "hvac_drawer/history", "entity_id": MAIN, "rev": "00000000", "slot": 0, "hours": 1}
+        {
+            "type": "hvac_drawer/history",
+            "entity_id": MAIN,
+            "rev": "00000000",
+            "slot": 0,
+            "hours": 1,
+        }
     )
     err = await client.receive_json()
     assert not err["success"]
@@ -151,7 +186,13 @@ async def test_fmt3_history_ws_and_validation(
 
     # Non-V slot rejected.
     await client.send_json_auto_id(
-        {"type": "hvac_drawer/history", "entity_id": MAIN, "rev": rev, "slot": 1, "hours": 1}
+        {
+            "type": "hvac_drawer/history",
+            "entity_id": MAIN,
+            "rev": rev,
+            "slot": 1,
+            "hours": 1,
+        }
     )
     err = await client.receive_json()
     assert not err["success"]
@@ -159,7 +200,13 @@ async def test_fmt3_history_ws_and_validation(
 
     # Unknown entity rejected.
     await client.send_json_auto_id(
-        {"type": "hvac_drawer/history", "entity_id": "image.missing", "rev": rev, "slot": 0, "hours": 1}
+        {
+            "type": "hvac_drawer/history",
+            "entity_id": "image.missing",
+            "rev": rev,
+            "slot": 0,
+            "hours": 1,
+        }
     )
     err = await client.receive_json()
     assert not err["success"]

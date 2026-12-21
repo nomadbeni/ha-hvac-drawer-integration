@@ -1,6 +1,6 @@
-# Kijelzőre küldés: közös adatformátum (`hvac-display` 3) — **JAVASLAT**
+# Kijelzőre küldés: közös adatformátum (`hvac-display` 3)
 
-> **Állapot: szerződés-javaslat (tervezet, tulajdonosi jóváhagyásra vár).** Kódmódosítás (`fmt` 2 → 3) csak a javaslat elfogadása után készülhet mindhárom tárolóban. Az előző érvényes változat a `hvac-display` 2.
+> **Állapot: tulajdonos által jóváhagyva (2026-12-21).** Az előző változat a `hvac-display` 2.
 
 Három rész beszél egymással: a **kártya** (képet és leírást készít), az **integráció** (`hvac_drawer`, tárol, értékel és előzményt ad), és a **Tessera plugin** (megjelenít). Ez a fájl a közös szerződés; mindhárom tárolóban ugyanaz a szöveg áll. Változtatni csak mindhárom helyen egyszerre, a `fmt` növelésével lehet.
 

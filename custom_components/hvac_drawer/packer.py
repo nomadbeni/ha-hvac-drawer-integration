@@ -29,19 +29,23 @@ _UNSAFE_ALARM_NAME_RE = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff|;]")
 _ELLIPSIS = "…"
 
 
-def clean_name(text: str, max_bytes: int = MAX_LABEL_NAME_BYTES, alarm: bool = False) -> str:
-    """Clean a short UTF-8 name for tn/an and trim cleanly to max_bytes."""
+def clean_name(
+    text: str, max_bytes: int = MAX_LABEL_NAME_BYTES, alarm: bool = False
+) -> str:
+    """Clean a short UTF-8 name for tn/an and trim on character boundaries to max_bytes."""
     pat = _UNSAFE_ALARM_NAME_RE if alarm else _UNSAFE_RE
     cleaned = pat.sub(" ", text).strip()
-    data = cleaned.encode()
-    if len(data) <= max_bytes:
+    if len(cleaned.encode()) <= max_bytes:
         return cleaned
-    end = max_bytes
-    while end > 0 and data[end - 1] & 0xC0 == 0x80:
-        end -= 1
-    if end > 0 and data[end - 1] & 0xC0 == 0xC0:
-        end -= 1
-    return data[:end].decode(errors="ignore").rstrip()
+    out: list[str] = []
+    size = 0
+    for ch in cleaned:
+        ch_len = len(ch.encode())
+        if size + ch_len > max_bytes:
+            break
+        out.append(ch)
+        size += ch_len
+    return "".join(out).rstrip()
 
 
 def base36(value: int) -> str:
@@ -198,18 +202,22 @@ def worst_case_bytes(
     active_alarms: list[str] | None = None
     if fmt >= FMT:
         if any(slot["k"] == "V" and slot.get("trend") for slot in slots):
-            trends = ["+" if slot["k"] == "V" and slot.get("trend") else "." for slot in slots]
+            trends = [
+                "+" if slot["k"] == "V" and slot.get("trend") else "." for slot in slots
+            ]
         if any(tap.get("name") for tap in taps):
             tap_names = [clean_name(str(tap.get("name") or "")) for tap in taps]
         bells = [slot for slot in slots if slot["k"] == "A"]
         if any(b.get("names") for b in bells):
             alarm_names = [
-                [clean_name(str(n), alarm=True) for n in (b.get("names") or [])[:MAX_ALARM_NAMES]]
+                [
+                    clean_name(str(n), alarm=True)
+                    for n in (b.get("names") or [])[:MAX_ALARM_NAMES]
+                ]
                 for b in bells
             ]
             active_alarms = [
-                "".join(_BASE36[i] for i in range(len(group)))
-                for group in alarm_names
+                "".join(_BASE36[i] for i in range(len(group))) for group in alarm_names
             ]
     return attribute_bytes(
         build_attributes(

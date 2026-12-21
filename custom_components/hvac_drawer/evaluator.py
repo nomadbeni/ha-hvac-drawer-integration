@@ -416,13 +416,20 @@ def slot_entities(slot: Mapping[str, Any]) -> set[str]:
 def trend_threshold(slot: Mapping[str, Any]) -> float:
     """Return the minimum change needed to show a rising/falling trend mark."""
     precision = slot.get("precision")
-    if isinstance(precision, int) and not isinstance(precision, bool) and 0 <= precision <= 6:
+    if (
+        isinstance(precision, int)
+        and not isinstance(precision, bool)
+        and 0 <= precision <= 6
+    ):
         return float(10 ** (-precision))
     return 0.1
 
 
 def compute_trend(
-    samples: Iterable[tuple[float, float]], now_ts: float, slot: Mapping[str, Any], window_s: float = 600.0
+    samples: Iterable[tuple[float, float]],
+    now_ts: float,
+    slot: Mapping[str, Any],
+    window_s: float = 600.0,
 ) -> str:
     """Return '+', '-', '=' or '.' from timestamped numeric samples within window_s."""
     cutoff = now_ts - window_s
@@ -438,7 +445,9 @@ def compute_trend(
     return "="
 
 
-def evaluate_alarm_indices(slot: Mapping[str, Any], states: StateMap, max_names: int = 12) -> str:
+def evaluate_alarm_indices(
+    slot: Mapping[str, Any], states: StateMap, max_names: int = 12
+) -> str:
     """Return base36 indices (0..b) of active entities in the first max_names entries."""
     base36 = "0123456789abcdefghijklmnopqrstuvwxyz"
     out = []
@@ -449,7 +458,9 @@ def evaluate_alarm_indices(slot: Mapping[str, Any], states: StateMap, max_names:
 
 
 def downsample_history(
-    points: list[tuple[float, float | None]], max_points: int = 60, precision: int | None = None
+    points: list[tuple[float, float | None]],
+    max_points: int = 60,
+    precision: int | None = None,
 ) -> list[float | None]:
     """Downsample (timestamp, value) points into at most max_points compact numbers."""
     if not points:

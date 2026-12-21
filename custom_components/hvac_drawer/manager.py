@@ -217,9 +217,8 @@ class Schematic:
         ):
             self._show()
         elif (
-            (self._texts != self._shown_texts or self._trends != self._shown_trends)
-            and self._cancel_text_timer is None
-        ):
+            self._texts != self._shown_texts or self._trends != self._shown_trends
+        ) and self._cancel_text_timer is None:
             wait = self._shown_at + TEXT_INTERVAL - self.hass.loop.time()
             if wait <= 0:
                 self._show()
@@ -305,8 +304,16 @@ class Schematic:
                     if st and attr
                     else (st.get("state") if st else None)
                 )
-                num = to_number(raw) if st and st.get("state") not in ("unavailable", "unknown") else None
-                buf = [s for s in self._trend_samples.get(index, []) if s[0] >= now_ts - TREND_WINDOW_S]
+                num = (
+                    to_number(raw)
+                    if st and st.get("state") not in ("unavailable", "unknown")
+                    else None
+                )
+                buf = [
+                    s
+                    for s in self._trend_samples.get(index, [])
+                    if s[0] >= now_ts - TREND_WINDOW_S
+                ]
                 if num is not None:
                     buf.append((now_ts, num))
                 self._trend_samples[index] = buf
@@ -398,7 +405,9 @@ class SchematicManager:
         for item in data.get("schematics", []):
             try:
                 raw_cfg = item["config"]
-                default_fmt = 2 if isinstance(raw_cfg, dict) and "colors" in raw_cfg else 1
+                default_fmt = (
+                    2 if isinstance(raw_cfg, dict) and "colors" in raw_cfg else 1
+                )
                 config = validate_schematic({"fmt": default_fmt, **raw_cfg})
                 rev = item["rev"]
                 updated = dt_util.parse_datetime(item["updated"], raise_on_error=True)
@@ -752,11 +761,7 @@ class SchematicManager:
             attr = slot.get("attribute")
             for st in states:
                 val = st.attributes.get(attr) if attr else st.state
-                num = (
-                    None
-                    if st.state in ("unavailable", "unknown")
-                    else to_number(val)
-                )
+                num = None if st.state in ("unavailable", "unknown") else to_number(val)
                 raw_points.append((st.last_updated.timestamp(), num))
         except Exception:
             raw_points = []
@@ -796,6 +801,10 @@ class SchematicManager:
         }
         while len(json_bytes(result)) > HISTORY_MAX_BYTES and len(result["p"]) > 8:
             result["p"] = result["p"][::2]
+        if len(json_bytes(result)) > HISTORY_MAX_BYTES:
+            result["name"] = ""
+            result["unit"] = ""
+            result["p"] = result["p"][:8]
         return result
 
 
