@@ -172,10 +172,12 @@ rekord = "V" x:NN y:NN w:NN size:0|1|2 align:l|c|r [trend:0|1]
 
 Elsőbbség: riasztás > nem elérhető > kézi üzem > szabály > alapértelmezett megjelenés. A `v` szövege: `V` a formázott érték, `P` egész százalék, `A` az aktív riasztások száma, `M` és `F` üres.
 
+Színezett képen (`fmt` ≥ 2 és van érvényes `p`, #55) a rutin állapotok (`r`, `x`, `0`, `h`, `c`, `d`, `i`, `o`, `z`) külön `M` jele elmarad, mert az ikon színe mutatja az állapotot (tulajdonosi kérés, kivétel az „állapotot nem csak szín jelezze” szabály alól). A kézi üzem (`m`), a hiba (`f`), a figyelmeztetés (`w`) és a nem elérhető (`u`) `M` jele színezett képen is megjelenik.
+
 ## 6. Frissítés
 
 - Állapotjel-változás: összevonva, legfeljebb 0,5 s késéssel. Csak számérték vagy trendjel változása: legfeljebb 5 másodpercenként.
-- Átszínezett kép: a változással együtt, de két kép között legalább 3 másodperc telik el; a jel addig is a friss állapotot mutatja.
+- Átszínezett kép: a változással együtt, de két kép között legalább 3 másodperc telik el; színezett képen az `m`/`f`/`w`/`u` jel addig is azonnal mutatja a friss állapotot (a rutin `r`/`x`/`0`… váltás a következő átszínezett képpel látszik).
 - Az attribútumok nem kerülnek a HA előzményeibe (`_unrecorded_attributes`).
 - Új `rev` csak akkor jelenik meg, amikor a képek már tárolva vannak.
 
