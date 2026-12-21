@@ -38,7 +38,7 @@ Egy rajz törlése: **Beállítások → Eszközök és szolgáltatások → HVA
 
 ### A `hvac_drawer.tap` művelet
 
-A kijelző ezt hívja, amikor egy érintési területre koppintasz. Adatai: `entity_id` (a fő entitás), `rev` (a megjelenített változat), `index` (a terület sorszáma).
+A kijelző ezt hívja, amikor egy érintési területre koppintasz. Adatai: `entity_id` (a fő entitás), `rev` (a megjelenített változat), `index` (a terület sorszáma: egész szám vagy számjegyekből álló szöveg; tört számot, `true`-t, szóközös szöveget elutasít).
 
 - Csak azt az entitást kapcsolja át (`homeassistant.toggle`), amelyet a rajzban kapcsolhatónak küldtél el. Más entitást nem lehet megadni neki.
 - Ha a `rev` nem a most érvényes változaté, nem kapcsol.
@@ -101,7 +101,7 @@ Home Assistant integration that makes schematics drawn with the [HVAC Drawer](ht
 
 **Use:** send the schematic from the card's editor (administrators only), then choose the main entity, for example `image.hvac_kazanhaz`, in the Tessera tile. Delete a schematic on its device page. Deleting the integration deletes every schematic, picture and entity.
 
-**Who may call `hvac_drawer.tap`:** the display calls it through ESPHome, which has no user, so calls without a user are allowed. A user's call works only if that user may control the entity. The action toggles only entities that were published as tappable, and only if the `rev` matches the live version. This means that **anyone with access to the display can toggle those elements**. Only `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater` and `humidifier` entities can be tap targets. The ESPHome device must be allowed to perform Home Assistant actions; **that permission is not limited to taps, the device can then call any Home Assistant action**, so give it only to a display whose firmware you trust.
+**Who may call `hvac_drawer.tap`:** the display calls it through ESPHome, which has no user, so calls without a user are allowed. A user's call works only if that user may control the entity. The action toggles only entities that were published as tappable, and only if the `rev` matches the live version. This means that **anyone with access to the display can toggle those elements**. The `index` must be a whole number or a text of digits. Only `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater` and `humidifier` entities can be tap targets. The ESPHome device must be allowed to perform Home Assistant actions; **that permission is not limited to taps, the device can then call any Home Assistant action**, so give it only to a display whose firmware you trust.
 
 **Database:** every update of the main entity adds a row to the recorder's `states` table, although the attributes are not recorded. With constantly changing numbers this is **up to 17,280 rows a day per schematic**, more if state marks also change often. The history of these entities is not needed, so exclude them in `configuration.yaml` and restart Home Assistant (merge it into an existing `recorder:` section, and use your own names if you renamed the entities):
 

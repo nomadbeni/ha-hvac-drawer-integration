@@ -384,3 +384,133 @@ def test_recorder_example_matches_the_entities() -> None:
     assert readme.count("- image.hvac_*") == 2
     assert fnmatch(MAIN, "image.hvac_*")
     assert fnmatch(LIGHT, "image.hvac_*")
+
+
+def known_entities(hass: HomeAssistant) -> set[str]:
+    """Return the unique ids of the integration's entities."""
+    return {
+        item.unique_id
+        for item in er.async_get(hass).entities.values()
+        if item.platform == "hvac_drawer"
+    }
+
+
+def device_slugs(hass: HomeAssistant, entry) -> set[str]:
+    return {
+        slug
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+        for domain, slug in device.identifiers
+        if domain == "hvac_drawer"
+    }
+
+
+def without(path: Path, slug: str, extra: Any = None) -> Callable[[], None]:
+    """Return a change that drops a schematic from the index, as a remove would."""
+
+    def change() -> None:
+        data = json.loads(path.read_text("utf-8"))
+        data["data"]["schematics"] = [
+            item
+            for item in data["data"]["schematics"]
+            if item["config"]["slug"] != slug
+        ] + ([extra] if extra is not None else [])
+        path.write_text(json.dumps(data), "utf-8")
+
+    return change
+
+
+async def test_interrupted_remove_is_finished_at_the_start(
+    hass: HomeAssistant, entry, publish, config_dir
+) -> None:
+    await publish()
+    await publish(slug="masik")
+    folder = config_dir / ".storage/hvac_drawer_pictures"
+    # Not ours: they stay.
+    (folder / "jegyzet.txt").write_text("x")
+    (folder / "Masik-0123abcd-dark.png").write_bytes(b"x")
+    path = config_dir / ".storage/hvac_drawer"
+    # The index was written without masik, then the process stopped.
+    await restart_with(hass, entry, without(path, "masik"))
+    assert list(entry.runtime_data.schematics) == ["kazanhaz"]
+    assert files(config_dir) == sorted(
+        [*names(index(config_dir)), "Masik-0123abcd-dark.png", "jegyzet.txt"]
+    )
+    assert known_entities(hass) == {"kazanhaz:dark", "kazanhaz:light"}
+    assert device_slugs(hass, entry) == {"kazanhaz"}
+    assert hass.states.get(MAIN) is not None
+
+
+async def test_interrupted_first_publish_is_cleaned_at_the_start(
+    hass: HomeAssistant, entry, publish, config_dir
+) -> None:
+    await publish()
+    # The pictures of a new schematic were written, the index was not.
+    folder = config_dir / ".storage/hvac_drawer_pictures"
+    for variant in ("dark", "light", "tint_mask"):
+        (folder / f"uj-0123abcd-{variant}.png").write_bytes(png())
+    (folder / ".tmp-felbehagyott").write_bytes(b"x")
+    await restart_with(hass, entry, lambda: None)
+    assert files(config_dir) == names(index(config_dir))
+
+
+async def test_unknown_files_stay_while_the_index_may_come_back(
+    hass: HomeAssistant, entry, publish, config_dir
+) -> None:
+    """Without an index, or with an unreadable one set aside, nothing is deleted."""
+    await publish()
+    path = config_dir / ".storage/hvac_drawer"
+    pictures = files(config_dir)
+    entities = known_entities(hass)
+
+    await restart_with(hass, entry, path.unlink)
+    assert not entry.runtime_data.schematics
+    assert files(config_dir) == pictures
+    assert known_entities(hass) == entities
+    assert device_slugs(hass, entry) == {"kazanhaz"}
+
+    await restart_with(hass, entry, lambda: path.write_text('{"version": 1, "da'))
+    await publish(slug="masik")
+    await restart_with(hass, entry, lambda: None)
+    assert set(pictures) < set(files(config_dir))
+    assert entities < known_entities(hass)
+    assert device_slugs(hass, entry) == {"kazanhaz", "masik"}
+
+    # Once the set-aside index is gone, the leftovers go too.
+    for corrupt in path.parent.glob("hvac_drawer.corrupt.*"):
+        corrupt.unlink()
+    await restart_with(hass, entry, lambda: None)
+    assert list(index(config_dir)) == ["masik"]
+    assert files(config_dir) == names(index(config_dir))
+    assert known_entities(hass) == {"masik:dark", "masik:light"}
+    assert device_slugs(hass, entry) == {"masik"}
+
+
+@pytest.mark.parametrize(
+    ("extra", "kept"),
+    [
+        # The slug of a damaged record can be read: only its files stay.
+        ({"config": {"slug": "masik"}, "rev": "x"}, {"masik"}),
+        # It cannot: nothing is deleted, any file may be its.
+        ("szemet", {"masik", "harmadik"}),
+    ],
+)
+async def test_damaged_record_protects_its_files(
+    hass: HomeAssistant, entry, publish, config_dir, extra, kept
+) -> None:
+    await publish()
+    await publish(slug="masik")
+    await publish(slug="harmadik")
+    path = config_dir / ".storage/hvac_drawer"
+
+    def change() -> None:
+        without(path, "masik")()
+        without(path, "harmadik", extra)()
+
+    await restart_with(hass, entry, change)
+    assert list(entry.runtime_data.schematics) == ["kazanhaz"]
+    left = {name.split("-")[0] for name in files(config_dir)}
+    assert left == {"kazanhaz", *kept}
+    assert {item.split(":")[0] for item in known_entities(hass)} == left
+    assert device_slugs(hass, entry) == left

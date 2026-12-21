@@ -23,6 +23,7 @@ from .const import (
     ERR_BAD_PICTURE,
     ERR_TOO_BIG,
     MAX_PICTURE_BYTES,
+    MAX_SIZE,
     MAX_TINT_BYTES,
     REV_RE,
     SLUG_RE,
@@ -35,6 +36,11 @@ VARIANTS = ("dark", "light")
 TINTS = ("tint_dark", "tint_light", "tint_mask")
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 _PNG_MODES = ("1", "L", "LA", "P", "RGB", "RGBA")
+# Our own limit before Pillow decodes anything, whatever size the caller expects.
+# Image.MAX_IMAGE_PIXELS is global for all of Home Assistant, so it stays as it is.
+MAX_PIXELS = MAX_SIZE * MAX_SIZE
+# A fixed level without optimize: the work per picture stays predictable.
+_COMPRESS_LEVEL = 6
 _FILE_RE = re.compile(
     r"([a-z0-9_]{1,24})-[0-9a-f]{8}-(?:dark|light|tint_dark|tint_light|tint_mask)\.png\Z"
 )
@@ -73,6 +79,8 @@ def _reencode(
         raise PublishError(ERR_BAD_PICTURE, f"{field}: not a PNG")
     # The size comes from the header before anything is decompressed.
     actual = struct.unpack_from(">II", data, 16)
+    if actual[0] * actual[1] > MAX_PIXELS:
+        raise PublishError(ERR_BAD_PICTURE, f"{field}: too many pixels")
     if actual != size:
         raise PublishError(
             ERR_BAD_PICTURE,
@@ -100,7 +108,7 @@ def _reencode(
     # A fresh picture with pixels only: no metadata of the original survives.
     clean.info = {}
     output = io.BytesIO()
-    clean.save(output, "PNG", optimize=True)
+    clean.save(output, "PNG", optimize=False, compress_level=_COMPRESS_LEVEL)
     return output.getvalue()
 
 
@@ -151,7 +159,7 @@ def tint_picture(
         chosen = label.point([255 * (value - 1 in colors) for value in range(256)])
         result = Image.composite(Image.merge("RGB", bands), own.convert("RGB"), chosen)
     output = io.BytesIO()
-    result.save(output, "PNG")
+    result.save(output, "PNG", compress_level=_COMPRESS_LEVEL)
     return output.getvalue()
 
 
@@ -240,6 +248,23 @@ def clean_pictures(directory: Path, keep: Iterable[str], slugs: Iterable[str]) -
             match and match[1] in slugs and path.name not in keep
         ):
             path.unlink(missing_ok=True)
+
+
+def clean_unknown_pictures(directory: Path, known: Iterable[str]) -> list[str]:
+    """Delete the pictures of every schematic that is not known; return their names.
+
+    Only call it when the index was read intact: they are the leftovers of an
+    interrupted publish or remove.
+    """
+    known = set(known)
+    removed = []
+    if not directory.is_dir():
+        return removed
+    for path in directory.iterdir():
+        if (match := _FILE_RE.match(path.name)) and match[1] not in known:
+            path.unlink(missing_ok=True)
+            removed.append(path.name)
+    return sorted(removed)
 
 
 def remove_pictures(directory: Path) -> None:

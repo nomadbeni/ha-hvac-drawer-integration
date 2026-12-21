@@ -223,6 +223,8 @@ async def test_tap(hass: HomeAssistant, publish) -> None:
     # A display sends text and has no user.
     await call_tap(hass, rev=rev, index="1")
     assert calls[-1].data["entity_id"] == ["switch.kor2"]
+    await call_tap(hass, rev=rev, index="00")
+    assert calls[-1].data["entity_id"] == [PUMP]
     calls.clear()
 
     for wrong in (
@@ -239,6 +241,33 @@ async def test_tap(hass: HomeAssistant, publish) -> None:
         {"rev": rev, "index": 40},
         {"rev": rev, "entity": PUMP},
         {},
+        # Nothing is rounded or guessed into a valid index.
+        *(
+            {"rev": rev, "index": index}
+            for index in (
+                True,
+                False,
+                1.0,
+                1.9,
+                0.0,
+                "1.0",
+                "1.9",
+                " 1",
+                "1 ",
+                "1\n",
+                "+1",
+                "-0",
+                "",
+                "0x1",
+                "1e0",
+                "\uff11",
+                "\u0661",
+                "1_0",
+                "0001",
+                None,
+                [1],
+            )
+        ),
     ):
         with pytest.raises(vol.Invalid):
             await call_tap(hass, **wrong)

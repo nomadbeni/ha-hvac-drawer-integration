@@ -320,7 +320,10 @@ class SchematicManager:
 
     async def async_load(self) -> None:
         """Restore the schematics after a start."""
-        data = await self._store.async_load() or {}
+        data = await self._store.async_load()
+        # None: no index, or Home Assistant set an unreadable one aside.
+        intact = isinstance(data, dict) and isinstance(data.get("schematics"), list)
+        data = data or {}
         for item in data.get("schematics", []):
             try:
                 config = validate_schematic({**item["config"], "fmt": FMT})
@@ -343,6 +346,55 @@ class SchematicManager:
             )
         # Leftovers of an interrupted publish.
         await self._async_clean_pictures()
+        if intact and None not in self._damaged_slugs:
+            await self._async_clean_unknown()
+
+    async def _async_clean_unknown(self) -> None:
+        """Delete what an interrupted publish or remove left of unknown schematics.
+
+        Runs while loading, before the entry is loaded: no publish or remove of this
+        manager can run yet, and async_close() of the previous one has waited for
+        its own. Pictures of unknown schematics stay while Home Assistant keeps an
+        unreadable index aside, because it may still be restored.
+        """
+        known = set(self.schematics) | self._damaged_slugs
+        try:
+            removed = await self.hass.async_add_executor_job(
+                self._clean_unknown_pictures, known
+            )
+        except OSError as err:
+            LOGGER.warning("Old pictures could not be deleted: %s", err.strerror)
+            return
+        if removed is None:
+            return
+        if removed:
+            LOGGER.info(
+                "Pictures of unknown schematics deleted: %s", ", ".join(removed)
+            )
+        registry = er.async_get(self.hass)
+        for item in er.async_entries_for_config_entry(registry, self.entry.entry_id):
+            slug, _, variant = item.unique_id.partition(":")
+            if (
+                item.platform == DOMAIN
+                and variant in pics.VARIANTS
+                and slug not in known
+            ):
+                LOGGER.info(
+                    "Entity of an unknown schematic deleted: %s", item.entity_id
+                )
+                registry.async_remove(item.entity_id)
+        devices = dr.async_get(self.hass)
+        for device in dr.async_entries_for_config_entry(devices, self.entry.entry_id):
+            slugs = {item for domain, item in device.identifiers if domain == DOMAIN}
+            if slugs and not slugs & known:
+                devices.async_remove_device(device.id)
+
+    def _clean_unknown_pictures(self, known: set[str]) -> list[str] | None:
+        """Return the deleted pictures; None if an unreadable index was set aside."""
+        storage = self.directory.parent
+        if any(storage.glob(f"{DOMAIN}.corrupt.*")):
+            return None
+        return pics.clean_unknown_pictures(self.directory, known)
 
     @callback
     def async_start(self) -> None:
