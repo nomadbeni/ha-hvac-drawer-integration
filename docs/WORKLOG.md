@@ -95,3 +95,10 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 - #2 a társ-tárolókban: a kártya CI-jében build, `check.py`, összevetés a társakkal; a Tesseránál ASan tesztek, összevetés, `v0.6.0` címke (utána a `TESSERA_REF` arra írható).
 - Döntésre vár: a `friendly_name` nem számít bele a 2400/2410 bájtos keretbe; idézőjelekkel vagy emojikkal teli név JSON-ban hosszabb lehet. A Tessera oldalán kell megnézni, hogy beleszámít-e a 2600 bájtba.
 - Megszakadt első küldés után, index nélkül, a két kép a következő ép indexes indulásig marad.
+
+## 2026-12-21 – Claude (Anthropic) – szigoritasok – Közös szerződés és társ-változatok frissítése
+**Állapot:** kész; a tulajdonos jóváhagyásával beolvasztásra kerül
+
+- `docs/DISPLAY.md`: a Tessera-plugin 0.6.2 két új pontja bájtra azonosan átvéve (a kártyában és a pluginban ugyanez a szöveg van).
+- `validate.yml`: `CARD_REF` = kártya `main` 279c243 (#44, #45 után), `TESSERA_REF` = plugin `main` 0e2b892 (#19, #20 után, 0.6.2). Címke egyikhez sincs; új kiadás a tulajdonos döntése szerint az új funkciók után készül.
+- **Ellenőrzés:** `tools/check_contract.py` a két új `main`-nel: 3× ok. A nyitott PR-eket egy külső MI átnézte (blokkoló hiba nélkül; a tulajdonos beillesztette, jelentés a `docs/reviews/`-ba nem készült), a beolvasztást a tulajdonos 2026-12-21-én jóváhagyta.

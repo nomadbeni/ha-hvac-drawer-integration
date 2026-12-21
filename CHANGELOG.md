@@ -6,6 +6,7 @@
 - A képek újrakódolása kiszámíthatóbb ideig tart: nagy, zajos képnél is gyors, cserébe a tárolt kép kissé (legfeljebb kb. 10%-kal) nagyobb lehet.
 - 1280×1280 képpontnál nagyobb képet az integráció már a kibontás előtt elutasít.
 - Induláskor az integráció törli a megszakadt küldés vagy törlés után maradt képeket, entitásokat és eszközöket, de csak ép indexnél, és nem akkor, ha a Home Assistant sérült indexet tett félre.
+- A `docs/DISPLAY.md` két új pontja a Tessera-plugin 0.6.2-ből (türelmi idő a hiányzó képnél, sarokjelvény a régi vagy hiányzó képnél); az integráció működése nem változott. A CI rögzített társ-változatai: kártya `main` 279c243 (#45 után), Tessera-plugin `main` 0e2b892 (0.6.2).
 - Fejlesztői: a CI a kártya rögzített változatával (v1.7.0-beta.2) is lefuttatja az összevető teszteket, és elbukik, ha a `docs/DISPLAY.md` vagy a közös tesztvektorok eltérnek a kártya és a Tessera plugin rögzített másolatától (`tools/check_contract.py`). A tesztfüggőségek közé bekerült a `habluetooth==7.1.2`, mert a frissebb változattal a tesztek el sem indultak.
 
 ## 0.2.0
