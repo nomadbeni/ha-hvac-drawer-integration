@@ -22,8 +22,9 @@ Három rész beszél egymással: a **kártya** (képet és leírást készít), 
 Szolgáltatás helyett websocket parancs, mert a szolgáltatáshívás adata (a kép is) eseményként végigmenne a rendszeren.
 
 ### `hvac_drawer/info` (bármely bejelentkezett felhasználó)
-Válasz: `{ "version": "0.3.0", "fmt": 3, "max_slots": 120, "schematics": [{ "slug", "name", "entity_id", "width", "height", "rev" }] }`.
+Válasz: `{ "version": "0.3.0", "fmt": 3, "max_slots": 120, "tap_kinds": ["toggle", "select", "number"], "schematics": [{ "slug", "name", "entity_id", "width", "height", "rev" }] }`.
 Az `fmt` az integráció legmagasabb ismert formátuma. A kártya `fmt: 3`-as integrációval 3-asként küld; régebbi (`fmt: 2` / `1`) integrációval 2-esként küld, és figyelmeztet, hogy a `fmt` 3-as adatok (`tn`, `t`, trend-ablak, `an`/`a`) kimaradnak.
+A `tap_kinds` az integráció által elfogadott érintéstípusok listája (`taps[].kind`, #57). A kártya csak ezeket küldi; a többit figyelmeztetéssel kihagyja. Ha a mező hiányzik, az integráció régebbi: `fmt` 3 esetén `["toggle", "select"]`, régebbi `fmt` esetén `["toggle"]` értendő.
 Ha a parancs ismeretlen (`unknown_command`), az integráció nincs telepítve: a kártya ezt érthetően kiírja.
 
 ### `hvac_drawer/publish` (csak rendszergazda)
@@ -99,9 +100,10 @@ Koordináta: a kép képpontja, bal felső sarok a 0,0; egész, 0–1280. A sorr
 
 ## 4. Érintés (`taps`)
 
-`{ "x", "y", "w", "h", "entity", "confirm", "kind?", "name?" }`: téglalap, amelyre koppintva az integráció `homeassistant.toggle`-t hív (`kind: "toggle"`, alapértelmezett) vagy opcióválasztó ablakot nyit (`kind: "select"`, #52).
+`{ "x", "y", "w", "h", "entity", "confirm", "kind?", "name?" }`: téglalap, amelyre koppintva az integráció `homeassistant.toggle`-t hív (`kind: "toggle"`, alapértelmezett), opcióválasztó ablakot nyit (`kind: "select"`, #52) vagy számérték-állító ablakot nyit (`kind: "number"`, #57).
 - **`toggle`:** csak olyan elem kerülhet ide, amelynek a kártyán kifejezetten `toggle` a `tap_action`-je. Megengedett entitástípusok: `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater`, `humidifier`; `confirm`: a kijelző rákérdez.
-- **`select`:** megengedett entitástípusok: `select`, `input_select` (a kártya `tap_action: none` kivételével automatikusan exportálja). A `d` rekordban a `confirm` jelző helyén `"2"` áll. A plugin koppintásra a `hvac_drawer/options` WS paranccsal lekéri az aktuális opciólistát (max. 12 elem), a kiválasztott opciót pedig `hvac_drawer.select` művelettel küldi (az integráció ellenőrzi a `rev`-et és hogy az opció szerepel-e az élő `options` listában).
+- **`select`:** megengedett entitástípusok: `select`, `input_select` (a kártya alapértelmezett vagy `more-info` `tap_action` esetén automatikusan exportálja; más `tap_action`, pl. `none`, `toggle`, `navigate` mellett nem lesz érintési terület). A `d` rekordban a `confirm` jelző helyén `"2"` áll. A plugin koppintásra a `hvac_drawer/options` WS paranccsal lekéri az aktuális opciólistát (max. 12 elem), a kiválasztott opciót pedig `hvac_drawer.select` művelettel küldi (az integráció ellenőrzi a `rev`-et és hogy az opció szerepel-e az élő `options` listában).
+- **`number`:** megengedett entitástípusok: `number`, `input_number` (a kártya alapértelmezett vagy `more-info` `tap_action` esetén automatikusan exportálja; más `tap_action`, pl. `none`, `toggle`, `navigate` mellett nem lesz érintési terület). A `d` rekordban a `confirm` jelző helyén `"3"` áll. A plugin koppintásra a `hvac_drawer/number` WS paranccsal lekéri az aktuális értéket és a tartományt (`{ "ok": true, "name", "current", "min", "max", "step", "unit" }`, hiba: `not_found` | `stale_rev` | `not_number` | `unavailable`; az `unknown`, nem szám állapot és a `min >= max` tartomány is `unavailable`, hiányzó `min`/`max`/`step` esetén az alapérték `0` / `100` / `1`, a `unit` legfeljebb 12 bájt UTF-8), a beállított értéket pedig `hvac_drawer.set_number` művelettel küldi `{ "entity_id", "rev", "index", "value" }` (az integráció ellenőrzi a `rev`-et, az élő `min`–`max` tartományt és a jogosultságot, majd `number.set_value` / `input_number.set_value` szolgáltatást hív; hiba: `not_loaded` | `unknown_schematic` | `old_version` | `unknown_tap` | `entity_unavailable` | `out_of_range`).
 - Legkisebb méret 48×48 képpont. Mást (pl. zár, riasztóközpont, szkript) a kártya figyelmeztetéssel kihagy, az integráció `invalid_format` hibával elutasít.
 
 - **`name` (opcionális, `fmt` 3):** rövid elemnév, legfeljebb **24 bájt UTF-8**, vezérlőkarakter és `|` nélkül. A kártya a szimbólum `name` mezőjéből, ennek hiányában az entitás `friendly_name`-jéből tölti; a szerkesztőben felülírható. A Tessera `TapPopup` kérdése: „`<name>`: bekapcsolod?” (üres `name` esetén az eddigi általános kérdés).
@@ -152,7 +154,7 @@ rekord = "V" x:NN y:NN w:NN size:0|1|2 align:l|c|r [trend:0|1]
        | "P" x:NN y:NN w:NN
        | "F" x:NN y:NN dir:n|e|s|w
        | "A" x:NN y:NN
-       | "T" x:NN y:NN w:NN h:NN confirm:0|1|2    (a lista végén; 2 = select opcióválasztó)
+       | "T" x:NN y:NN w:NN h:NN confirm:0|1|2|3  (a lista végén; 2 = select opcióválasztó, 3 = number értékállító)
 ```
 
 - Verziójegy: `"1"` = régi `fmt` 1/2 (nincs `trend` karakter a `V`-ben); `"2"` = `fmt` 3 (a `V` rekord végén mindig ott a `trend:0|1` karakter).
@@ -201,6 +203,8 @@ Színezett képen (`fmt` ≥ 2 és van érvényes `p`, #55) a rutin állapotok (
 - A **3-as plugin** kirajzolja az `fmt` 1, 2 és 3 entitásokat (hiányzó `t`/`tn`/`an`/`a` esetén a `fmt` 2 viselkedést mutatja).
 - A **régi plugin** `fmt` 3 entitásnál érthető üzenetet mutat (`pic_unknown_fmt`), nem omlik össze.
 - A **kártya** régebbi (`fmt` 2) integrációval `fmt` 2-ként küld, és figyelmeztet a kimaradó `fmt` 3 funkciókra.
+- A **kártya** a `hvac_drawer/info` `tap_kinds` listájában nem szereplő érintéstípust (pl. `number` a #57 előtti integrációnál) kihagyja, és figyelmeztet; a küldés többi része nem változik.
+- A **régi plugin** a `T` rekord ismeretlen jelzőjét (`2` a #52 előtt, `3` a #57 előtt) hibás mezőnek veszi, és a rajz helyén hibaüzenetet mutat. Frissítési sorrend új érintéstípusnál: előbb a Tessera-plugin, utána az integráció, végül a kártya.
 
 ## 9. Tervezett közös tesztvektorok (`display-vectors.json`)
 

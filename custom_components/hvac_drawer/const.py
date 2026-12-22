@@ -55,6 +55,11 @@ TAP_DOMAINS: Final = (
 # Select / input_select entities open an option picker popup (docs/DISPLAY.md, #52).
 SELECT_DOMAINS: Final = ("select", "input_select")
 MAX_SELECT_OPTIONS: Final = 12
+# Number / input_number entities open a setpoint adjuster popup (docs/DISPLAY.md, #57).
+NUMBER_DOMAINS: Final = ("number", "input_number")
+# Tap area kinds this integration accepts, announced in hvac_drawer/info (docs/DISPLAY.md).
+# The card leaves out the kinds a (newer) drawing uses but an older integration lacks.
+TAP_KINDS: Final = ("toggle", "select", "number")
 
 # The card's own limits (src/config.js, src/alarms.js).
 MAX_RULES: Final = 50

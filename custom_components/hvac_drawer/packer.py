@@ -79,7 +79,9 @@ def pack_description(
     for tap in taps:
         parts.append("T")
         parts += [base36(tap[key]) for key in ("x", "y", "w", "h")]
-        if tap.get("kind") == "select":
+        if tap.get("kind") == "number":
+            parts.append("3")
+        elif tap.get("kind") == "select":
             parts.append("2")
         else:
             parts.append("1" if tap["confirm"] else "0")

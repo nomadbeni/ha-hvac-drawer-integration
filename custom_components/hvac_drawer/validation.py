@@ -33,9 +33,11 @@ from .const import (
     MAX_TAPS,
     MIN_SIZE,
     MIN_TAP_SIZE,
+    NUMBER_DOMAINS,
     SELECT_DOMAINS,
     SLUG_RE,
     TAP_DOMAINS,
+    TAP_KINDS,
 )
 from .evaluator import LOOKS, MARKS
 from .packer import clean_name, pack_description, worst_case_bytes
@@ -290,8 +292,13 @@ def _tap(value: Any, path: str) -> dict[str, Any]:
     entity = _entity(data.get("entity"), f"{path}.entity")
     kind = "toggle"
     if data.get("kind") is not None:
-        kind = _choice(data.get("kind"), f"{path}.kind", ("toggle", "select"))
-    allowed = SELECT_DOMAINS if kind == "select" else TAP_DOMAINS
+        kind = _choice(data.get("kind"), f"{path}.kind", TAP_KINDS)
+    if kind == "select":
+        allowed = SELECT_DOMAINS
+    elif kind == "number":
+        allowed = NUMBER_DOMAINS
+    else:
+        allowed = TAP_DOMAINS
     if entity.split(".", 1)[0] not in allowed:
         raise _bad(f"{path}.entity", f"must be one of {', '.join(allowed)}")
     tap: dict[str, Any] = {
@@ -302,8 +309,8 @@ def _tap(value: Any, path: str) -> dict[str, Any]:
         "entity": entity,
         "confirm": _boolean(data.get("confirm"), f"{path}.confirm"),
     }
-    if kind == "select":
-        tap["kind"] = "select"
+    if kind in ("select", "number"):
+        tap["kind"] = kind
     if data.get("name") is not None:
         tap["name"] = clean_name(
             _text(data["name"], f"{path}.name", 0, 120), MAX_LABEL_NAME_BYTES

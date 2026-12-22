@@ -81,6 +81,7 @@ async def test_publish(
         "version": "0.2.0",
         "fmt": 3,
         "max_slots": 120,
+        "tap_kinds": ["toggle", "select", "number"],
         "schematics": [
             {
                 "slug": "kazanhaz",

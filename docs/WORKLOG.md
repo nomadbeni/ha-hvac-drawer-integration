@@ -102,3 +102,22 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 - `docs/DISPLAY.md`: a Tessera-plugin 0.6.2 két új pontja bájtra azonosan átvéve (a kártyában és a pluginban ugyanez a szöveg van).
 - `validate.yml`: `CARD_REF` = kártya `main` 279c243 (#44, #45 után), `TESSERA_REF` = plugin `main` 0e2b892 (#19, #20 után, 0.6.2). Címke egyikhez sincs; új kiadás a tulajdonos döntése szerint az új funkciók után készül.
 - **Ellenőrzés:** `tools/check_contract.py` a két új `main`-nel: 3× ok. A nyitott PR-eket egy külső MI átnézte (blokkoló hiba nélkül; a tulajdonos beillesztette, jelentés a `docs/reviews/`-ba nem készült), a beolvasztást a tulajdonos 2026-12-21-én jóváhagyta.
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – Független ellenőrzés (#57) és K-1 javítás
+**Állapot:** az ellenőrzés kész (visszaküldve, jelentés a kártya tárolójában: `docs/reviews/kiadatlan-2026-12-22-pr71-57.md`); a K-1 javítás a tulajdonos kérésére elkészült, újabb független ellenőrzésre vár.
+
+- `const.py`: `TAP_KINDS = ("toggle", "select", "number")`; `websocket.py`: a `hvac_drawer/info` válasza `tap_kinds` listát ad; `validation.py` ugyanebből a listából fogad. `tests/test_publish.py` bővítve.
+- `docs/DISPLAY.md` a kártyával és a pluginnal bájtra azonos (info mező, 8. pont: régi plugin, frissítési sorrend).
+- `validate.yml`: `CARD_REF` = kártya `feat-number-picker` `ec753f9`, `TESSERA_REF` = plugin `feat-number-picker` `2bc2d12`. Beolvasztás után a `main` commitokra kell átírni.
+- Pótolva a PR #10 hiányzó CHANGELOG-bejegyzése (K-8).
+- Ellenőrzés: `ruff format --check`, `ruff check`, `tools/check_contract.py` (3× ok), 445 teszt.
+- Nyitva: K-2 … K-7 (lásd a jelentést).
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – K-2 döntés rögzítése
+- A tulajdonos döntése: a választó (`select`, `number`) csak alapértelmezett vagy `more-info` `tap_action` esetén jön létre. A `docs/DISPLAY.md` szövege ehhez igazítva, a társ-tárolókkal bájtra azonos.
+- `validate.yml`: `CARD_REF` = kártya `feat-number-picker` `4d029c4`, `TESSERA_REF` = plugin `feat-number-picker` `26fd896`. Beolvasztás után a `main` commitokra kell átírni.
+
+## 2026-12-22 – Gemini (Google) – feat-number-picker – Ellenőrzési megjegyzések (K-3–K-8) lezárása (#57)
+- `docs/DISPLAY.md`: K-3 pontosítás (`min >= max`/`unknown`/nem szám → `unavailable`, alapértelmezett `0`/`100`/`1`, `unit` ≤ 12 bájt UTF-8, `set_number` hibakódok), bájtra azonos mindhárom tárolóban.
+- `validate.yml`: `CARD_REF` és `TESSERA_REF` az új `feat-number-picker` commitokra frissítve.
+

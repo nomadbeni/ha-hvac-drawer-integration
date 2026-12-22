@@ -8,7 +8,15 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .const import DOMAIN, FMT, HISTORY_HOURS, MAX_BYTES, MAX_SLOTS, VERSION
+from .const import (
+    DOMAIN,
+    FMT,
+    HISTORY_HOURS,
+    MAX_BYTES,
+    MAX_SLOTS,
+    TAP_KINDS,
+    VERSION,
+)
 from .manager import SchematicManager
 from .pictures import TINTS
 from .validation import PublishError, validate_schematic, validate_slug
@@ -22,6 +30,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_remove)
     websocket_api.async_register_command(hass, ws_history)
     websocket_api.async_register_command(hass, ws_options)
+    websocket_api.async_register_command(hass, ws_number)
 
 
 @callback
@@ -58,6 +67,7 @@ def ws_info(
                 "version": VERSION,
                 "fmt": FMT,
                 "max_slots": MAX_SLOTS,
+                "tap_kinds": list(TAP_KINDS),
                 "schematics": manager.async_info(),
             },
         )
@@ -175,6 +185,29 @@ def ws_options(
         return
     try:
         result = manager.async_options(msg["entity_id"], msg["rev"], msg["index"])
+    except PublishError as err:
+        connection.send_error(msg["id"], err.code, err.message)
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/number",
+        vol.Required("entity_id"): str,
+        vol.Required("rev"): str,
+        vol.Required("index"): int,
+    }
+)
+@callback
+def ws_number(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return live value and range for one published number tap area."""
+    if (manager := _get_manager(hass, connection, msg)) is None:
+        return
+    try:
+        result = manager.async_number(msg["entity_id"], msg["rev"], msg["index"])
     except PublishError as err:
         connection.send_error(msg["id"], err.code, err.message)
         return

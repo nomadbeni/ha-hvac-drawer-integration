@@ -854,6 +854,51 @@ class SchematicManager:
             result["options"].pop()
         return result
 
+    @callback
+    def async_number(self, entity_id: str, rev: str, index: int) -> dict[str, Any]:
+        """Return live value and bounds for one published number tap area (no entity_id leaked)."""
+        schematic = self.async_find(entity_id)
+        if schematic is None:
+            raise PublishError("not_found", f"entity_id: no schematic for {entity_id}")
+        if schematic.rev != rev:
+            raise PublishError("stale_rev", "rev: schematic has changed")
+        taps = schematic.config["taps"]
+        if not 0 <= index < len(taps) or taps[index].get("kind") != "number":
+            raise PublishError("not_number", "index: not a number tap area")
+        tap = taps[index]
+        target = tap["entity"]
+        st = self.hass.states.get(target)
+        if st is None or st.state in ("unavailable", "unknown"):
+            raise PublishError("unavailable", "entity is unavailable")
+        current = to_number(st.state)
+        if current is None:
+            raise PublishError("unavailable", "entity state is not numeric")
+        attrs = st.attributes
+        min_v = to_number(attrs.get("min"))
+        max_v = to_number(attrs.get("max"))
+        step_v = to_number(attrs.get("step"))
+        lo = 0.0 if min_v is None else min_v
+        hi = 100.0 if max_v is None else max_v
+        if not lo < hi:
+            raise PublishError("unavailable", "invalid entity min/max range")
+        step = 1.0 if step_v is None or step_v <= 0 else step_v
+        raw_unit = attrs.get("unit_of_measurement")
+        unit = clean_text(raw_unit) if isinstance(raw_unit, str) else ""
+        name = tap.get("name") or ""
+        if not name:
+            fn = attrs.get("friendly_name")
+            if isinstance(fn, str):
+                name = clean_text(fn)
+        return {
+            "ok": True,
+            "name": name,
+            "current": current,
+            "min": lo,
+            "max": hi,
+            "step": step,
+            "unit": unit,
+        }
+
 
 def _damaged_slug(item: Any) -> str | None:
     """Return the slug of a damaged record, if it can still be read."""
