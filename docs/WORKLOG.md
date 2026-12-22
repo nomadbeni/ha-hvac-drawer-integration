@@ -113,3 +113,7 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 - Ellenőrzés: `ruff format --check`, `ruff check`, `tools/check_contract.py` (3× ok), 445 teszt.
 - Nyitva: K-2 … K-7 (lásd a jelentést).
 
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – K-2 döntés rögzítése
+- A tulajdonos döntése: a választó (`select`, `number`) csak alapértelmezett vagy `more-info` `tap_action` esetén jön létre. A `docs/DISPLAY.md` szövege ehhez igazítva, a társ-tárolókkal bájtra azonos.
+- `validate.yml`: `CARD_REF` = kártya `feat-number-picker` `4d029c4`, `TESSERA_REF` = plugin `feat-number-picker` `26fd896`. Beolvasztás után a `main` commitokra kell átírni.
+
