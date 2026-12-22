@@ -37,6 +37,7 @@ from .const import (
     SELECT_DOMAINS,
     SLUG_RE,
     TAP_DOMAINS,
+    TAP_KINDS,
 )
 from .evaluator import LOOKS, MARKS
 from .packer import clean_name, pack_description, worst_case_bytes
@@ -291,7 +292,7 @@ def _tap(value: Any, path: str) -> dict[str, Any]:
     entity = _entity(data.get("entity"), f"{path}.entity")
     kind = "toggle"
     if data.get("kind") is not None:
-        kind = _choice(data.get("kind"), f"{path}.kind", ("toggle", "select", "number"))
+        kind = _choice(data.get("kind"), f"{path}.kind", TAP_KINDS)
     if kind == "select":
         allowed = SELECT_DOMAINS
     elif kind == "number":

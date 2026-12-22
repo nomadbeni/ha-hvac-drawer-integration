@@ -22,8 +22,9 @@ Három rész beszél egymással: a **kártya** (képet és leírást készít), 
 Szolgáltatás helyett websocket parancs, mert a szolgáltatáshívás adata (a kép is) eseményként végigmenne a rendszeren.
 
 ### `hvac_drawer/info` (bármely bejelentkezett felhasználó)
-Válasz: `{ "version": "0.3.0", "fmt": 3, "max_slots": 120, "schematics": [{ "slug", "name", "entity_id", "width", "height", "rev" }] }`.
+Válasz: `{ "version": "0.3.0", "fmt": 3, "max_slots": 120, "tap_kinds": ["toggle", "select", "number"], "schematics": [{ "slug", "name", "entity_id", "width", "height", "rev" }] }`.
 Az `fmt` az integráció legmagasabb ismert formátuma. A kártya `fmt: 3`-as integrációval 3-asként küld; régebbi (`fmt: 2` / `1`) integrációval 2-esként küld, és figyelmeztet, hogy a `fmt` 3-as adatok (`tn`, `t`, trend-ablak, `an`/`a`) kimaradnak.
+A `tap_kinds` az integráció által elfogadott érintéstípusok listája (`taps[].kind`, #57). A kártya csak ezeket küldi; a többit figyelmeztetéssel kihagyja. Ha a mező hiányzik, az integráció régebbi: `fmt` 3 esetén `["toggle", "select"]`, régebbi `fmt` esetén `["toggle"]` értendő.
 Ha a parancs ismeretlen (`unknown_command`), az integráció nincs telepítve: a kártya ezt érthetően kiírja.
 
 ### `hvac_drawer/publish` (csak rendszergazda)
@@ -202,6 +203,8 @@ Színezett képen (`fmt` ≥ 2 és van érvényes `p`, #55) a rutin állapotok (
 - A **3-as plugin** kirajzolja az `fmt` 1, 2 és 3 entitásokat (hiányzó `t`/`tn`/`an`/`a` esetén a `fmt` 2 viselkedést mutatja).
 - A **régi plugin** `fmt` 3 entitásnál érthető üzenetet mutat (`pic_unknown_fmt`), nem omlik össze.
 - A **kártya** régebbi (`fmt` 2) integrációval `fmt` 2-ként küld, és figyelmeztet a kimaradó `fmt` 3 funkciókra.
+- A **kártya** a `hvac_drawer/info` `tap_kinds` listájában nem szereplő érintéstípust (pl. `number` a #57 előtti integrációnál) kihagyja, és figyelmeztet; a küldés többi része nem változik.
+- A **régi plugin** a `T` rekord ismeretlen jelzőjét (`2` a #52 előtt, `3` a #57 előtt) hibás mezőnek veszi, és a rajz helyén hibaüzenetet mutat. Frissítési sorrend új érintéstípusnál: előbb a Tessera-plugin, utána az integráció, végül a kártya.
 
 ## 9. Tervezett közös tesztvektorok (`display-vectors.json`)
 

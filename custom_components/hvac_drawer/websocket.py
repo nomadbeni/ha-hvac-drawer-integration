@@ -8,7 +8,15 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .const import DOMAIN, FMT, HISTORY_HOURS, MAX_BYTES, MAX_SLOTS, VERSION
+from .const import (
+    DOMAIN,
+    FMT,
+    HISTORY_HOURS,
+    MAX_BYTES,
+    MAX_SLOTS,
+    TAP_KINDS,
+    VERSION,
+)
 from .manager import SchematicManager
 from .pictures import TINTS
 from .validation import PublishError, validate_schematic, validate_slug
@@ -59,6 +67,7 @@ def ws_info(
                 "version": VERSION,
                 "fmt": FMT,
                 "max_slots": MAX_SLOTS,
+                "tap_kinds": list(TAP_KINDS),
                 "schematics": manager.async_info(),
             },
         )

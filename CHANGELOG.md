@@ -2,6 +2,8 @@
 
 ## Kiadatlan
 
+- **Számérték állítása a kijelzőről (#57):** új `hvac_drawer/number` WS parancs (élő érték, `min`, `max`, `step`, mértékegység, entitásazonosító nélkül) és `hvac_drawer.set_number` művelet (ellenőrzi a `rev`-et, a `kind`-ot, az élő tartományt és a `POLICY_CONTROL` jogot; a szövegként küldött számot is elfogadja). A `taps[].kind` új értéke `number` (`number` / `input_number`), a `d` rekord jelzője `3`.
+- **Érintéstípusok jelzése (#57, ellenőrzési javítás K-1):** a `hvac_drawer/info` válasza `tap_kinds` listát ad (`toggle`, `select`, `number`), hogy a kártya ne küldjön olyan érintést, amit az integráció nem ismer.
 - A `hvac_drawer.tap` művelet `index` mezője csak egész számot vagy számjegyekből álló szöveget fogad el; a `true`, a tört szám és a szóközös szöveg hibát ad, nem kapcsol át egy másik elemet.
 - A képek újrakódolása kiszámíthatóbb ideig tart: nagy, zajos képnél is gyors, cserébe a tárolt kép kissé (legfeljebb kb. 10%-kal) nagyobb lehet.
 - 1280×1280 képpontnál nagyobb képet az integráció már a kibontás előtt elutasít.
