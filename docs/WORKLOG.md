@@ -117,3 +117,7 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 - A tulajdonos döntése: a választó (`select`, `number`) csak alapértelmezett vagy `more-info` `tap_action` esetén jön létre. A `docs/DISPLAY.md` szövege ehhez igazítva, a társ-tárolókkal bájtra azonos.
 - `validate.yml`: `CARD_REF` = kártya `feat-number-picker` `4d029c4`, `TESSERA_REF` = plugin `feat-number-picker` `26fd896`. Beolvasztás után a `main` commitokra kell átírni.
 
+## 2026-12-22 – Gemini (Google) – feat-number-picker – Ellenőrzési megjegyzések (K-3–K-8) lezárása (#57)
+- `docs/DISPLAY.md`: K-3 pontosítás (`min >= max`/`unknown`/nem szám → `unavailable`, alapértelmezett `0`/`100`/`1`, `unit` ≤ 12 bájt UTF-8, `set_number` hibakódok), bájtra azonos mindhárom tárolóban.
+- `validate.yml`: `CARD_REF` és `TESSERA_REF` az új `feat-number-picker` commitokra frissítve.
+

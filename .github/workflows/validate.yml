@@ -14,9 +14,9 @@ permissions:
 # kell átírni, ha a szerződés vagy a kártya kiértékelése változik (AGENTS.md).
 env:
   # nomadbeni/ha-hvac-drawer feat-number-picker (#57)
-  CARD_REF: 4d029c43cbf3f5232d4b484b17dabd0cb4543752
+  CARD_REF: 05a31a33146e0e732de8823e9b2c1195b1ea2956
   # nomadbeni/tessera-hvac-drawer feat-number-picker (#57)
-  TESSERA_REF: 26fd896839142b2d55593177f14a2f299b0b7fba
+  TESSERA_REF: 26dd9f34487dae967c4134ad8f654ba9bc6fac17
 
 jobs:
   hassfest:
