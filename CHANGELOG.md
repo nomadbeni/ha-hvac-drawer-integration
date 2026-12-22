@@ -1,9 +1,16 @@
 # Változások
 
-## Kiadatlan
+## 0.4.0
 
 - **Számérték állítása a kijelzőről (#57):** új `hvac_drawer/number` WS parancs (élő érték, `min`, `max`, `step`, mértékegység, entitásazonosító nélkül) és `hvac_drawer.set_number` művelet (ellenőrzi a `rev`-et, a `kind`-ot, az élő tartományt és a `POLICY_CONTROL` jogot; a szövegként küldött számot is elfogadja). A `taps[].kind` új értéke `number` (`number` / `input_number`), a `d` rekord jelzője `3`.
 - **Érintéstípusok jelzése (#57, ellenőrzési javítás K-1):** a `hvac_drawer/info` válasza `tap_kinds` listát ad (`toggle`, `select`, `number`), hogy a kártya ne küldjön olyan érintést, amit az integráció nem ismer.
+- Közös szerződés (`docs/DISPLAY.md`): összehangolva a `tessera-hvac-drawer` `v0.8.0` és a `ha-hvac-drawer` `v1.8.0` kiadásokkal (`CARD_REF` / `TESSERA_REF` a kiadási `main` commitokra rögzítve).
+
+## 0.3.0
+
+- **Közös formátum `hvac-display` 3:** elemnév (`tn`), trendjel (`t`), riasztáslista (`an`/`a`), UTF-8 névvágás és `after_dependencies: ["recorder"]`.
+- **Trend előzmény WS (`hvac_drawer/history`):** `[start_ts, end_ts]` alapú 60 vödrös mintavételezés forward-fill-lel, 2800 B válaszkorlát, a szenzor `entity_id`-ja nem kerül ki a kijelzőnek.
+- **`select` / `input_select` (#52):** `hvac_drawer/options` WS (63 B/opció, max. 12 opció, 2800 B korlát) és `hvac_drawer.select` szolgáltatás (`rev`, `kind`, élő opciólista és jogosultság ellenőrzése), magyar/angol fordításokkal.
 - A `hvac_drawer.tap` művelet `index` mezője csak egész számot vagy számjegyekből álló szöveget fogad el; a `true`, a tört szám és a szóközös szöveg hibát ad, nem kapcsol át egy másik elemet.
 - A képek újrakódolása kiszámíthatóbb ideig tart: nagy, zajos képnél is gyors, cserébe a tárolt kép kissé (legfeljebb kb. 10%-kal) nagyobb lehet.
 - 1280×1280 képpontnál nagyobb képet az integráció már a kibontás előtt elutasít.

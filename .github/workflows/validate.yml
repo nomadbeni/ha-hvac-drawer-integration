@@ -13,10 +13,10 @@ permissions:
 # A közös szerződés (docs/DISPLAY.md, hvac-display fmt 3 + select #52 + #55 + number #57) rögzített társ-változatai. Itt, és csak itt
 # kell átírni, ha a szerződés vagy a kártya kiértékelése változik (AGENTS.md).
 env:
-  # nomadbeni/ha-hvac-drawer feat-number-picker (#57)
-  CARD_REF: bdffc767ac4ce5c06dbdfebb73ba88129f4d74a5
-  # nomadbeni/tessera-hvac-drawer feat-number-picker (#57)
-  TESSERA_REF: b7d1f10b431d9886d64704234b4ff2131cf93a74
+  # nomadbeni/ha-hvac-drawer main (v1.8.0)
+  CARD_REF: d52902a3360b88ff1f42bbebd4cae225042d5f9a
+  # nomadbeni/tessera-hvac-drawer main (v0.8.0)
+  TESSERA_REF: 09eed093a0a47158fef4797e5e70090e7f862fcd
 
 jobs:
   hassfest:

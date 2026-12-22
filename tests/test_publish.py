@@ -78,7 +78,7 @@ async def test_publish(
 
     await client.send_json_auto_id({"type": "hvac_drawer/info"})
     assert (await client.receive_json())["result"] == {
-        "version": "0.2.0",
+        "version": "0.4.0",
         "fmt": 3,
         "max_slots": 120,
         "tap_kinds": ["toggle", "select", "number"],

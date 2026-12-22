@@ -121,3 +121,8 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 - `docs/DISPLAY.md`: K-3 pontosítás (`min >= max`/`unknown`/nem szám → `unavailable`, alapértelmezett `0`/`100`/`1`, `unit` ≤ 12 bájt UTF-8, `set_number` hibakódok), bájtra azonos mindhárom tárolóban.
 - `validate.yml`: `CARD_REF` és `TESSERA_REF` az új `feat-number-picker` commitokra frissítve.
 
+## 2026-12-22 – Gemini (Google) – main – v0.4.0 kiadás
+- Beolvasztva: PR #10 (`519f81f`), független utóellenőrzés (`ha-hvac-drawer/docs/reviews/kiadatlan-2026-12-22-pr71-57-2.md`, elfogadva megjegyzésekkel) és zöld CI után.
+- Verziószám: `0.2.0` → `0.4.0` (`manifest.json`, `const.py`, `tests/test_publish.py`, `README.md`, `CHANGELOG.md` 0.3.0 + 0.4.0).
+- `validate.yml`: `CARD_REF` = kártya `main` `d52902a` (`v1.8.0`), `TESSERA_REF` = Tessera-plugin `main` `09eed09` (`v0.8.0`).
+

@@ -8,7 +8,7 @@ from typing import Final
 
 DOMAIN: Final = "hvac_drawer"
 # Must equal the "version" in manifest.json (checked by a test).
-VERSION: Final = "0.2.0"
+VERSION: Final = "0.4.0"
 LOGGER: Final = logging.getLogger(__package__)
 
 # Shared contract: docs/DISPLAY.md.
