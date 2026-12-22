@@ -44,3 +44,30 @@ select:
       required: true
       selector:
         text:
+set_number:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: hvac_drawer
+          domain: image
+    rev:
+      required: true
+      example: "0a1b2c3d"
+      selector:
+        text:
+    index:
+      required: true
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 39
+          mode: box
+    value:
+      required: true
+      selector:
+        number:
+          mode: box
+          step: any

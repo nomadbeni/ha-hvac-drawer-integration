@@ -18,6 +18,9 @@
     }
   },
   "exceptions": {
+    "entity_unavailable": {
+      "message": "The target entity is currently unavailable."
+    },
     "invalid_option": {
       "message": "The selected option is not in the entity's current options list."
     },
@@ -26,6 +29,9 @@
     },
     "old_version": {
       "message": "The display shows an older version of the schematic. Nothing was switched."
+    },
+    "out_of_range": {
+      "message": "The value is outside the entity's allowed min-max range."
     },
     "save_failed": {
       "message": "The schematic could not be saved. See the log for details."
@@ -78,6 +84,28 @@
         "option": {
           "name": "Option",
           "description": "The option to set; must match one of the entity's current options."
+        }
+      }
+    },
+    "set_number": {
+      "name": "Set numeric value",
+      "description": "Sets the numeric value of a number or input_number entity behind a tap area of a schematic. The display calls this action.",
+      "fields": {
+        "entity_id": {
+          "name": "Schematic",
+          "description": "The main image entity of the schematic."
+        },
+        "rev": {
+          "name": "Version",
+          "description": "The rev attribute of the entity. With any other value nothing is changed."
+        },
+        "index": {
+          "name": "Index",
+          "description": "Number of the tap area, starting from 0."
+        },
+        "value": {
+          "name": "Value",
+          "description": "The numeric value to set; must be within the entity's current min-max range."
         }
       }
     }

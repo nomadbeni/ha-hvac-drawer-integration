@@ -99,9 +99,10 @@ Koordináta: a kép képpontja, bal felső sarok a 0,0; egész, 0–1280. A sorr
 
 ## 4. Érintés (`taps`)
 
-`{ "x", "y", "w", "h", "entity", "confirm", "kind?", "name?" }`: téglalap, amelyre koppintva az integráció `homeassistant.toggle`-t hív (`kind: "toggle"`, alapértelmezett) vagy opcióválasztó ablakot nyit (`kind: "select"`, #52).
+`{ "x", "y", "w", "h", "entity", "confirm", "kind?", "name?" }`: téglalap, amelyre koppintva az integráció `homeassistant.toggle`-t hív (`kind: "toggle"`, alapértelmezett), opcióválasztó ablakot nyit (`kind: "select"`, #52) vagy számérték-állító ablakot nyit (`kind: "number"`, #57).
 - **`toggle`:** csak olyan elem kerülhet ide, amelynek a kártyán kifejezetten `toggle` a `tap_action`-je. Megengedett entitástípusok: `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater`, `humidifier`; `confirm`: a kijelző rákérdez.
 - **`select`:** megengedett entitástípusok: `select`, `input_select` (a kártya `tap_action: none` kivételével automatikusan exportálja). A `d` rekordban a `confirm` jelző helyén `"2"` áll. A plugin koppintásra a `hvac_drawer/options` WS paranccsal lekéri az aktuális opciólistát (max. 12 elem), a kiválasztott opciót pedig `hvac_drawer.select` művelettel küldi (az integráció ellenőrzi a `rev`-et és hogy az opció szerepel-e az élő `options` listában).
+- **`number`:** megengedett entitástípusok: `number`, `input_number` (a kártya `tap_action: none` kivételével automatikusan exportálja). A `d` rekordban a `confirm` jelző helyén `"3"` áll. A plugin koppintásra a `hvac_drawer/number` WS paranccsal lekéri az aktuális értéket és a tartományt (`{ "ok": true, "name", "current", "min", "max", "step", "unit" }`, hiba: `not_found` | `stale_rev` | `not_number` | `unavailable`), a beállított értéket pedig `hvac_drawer.set_number` művelettel küldi `{ "entity_id", "rev", "index", "value" }` (az integráció ellenőrzi a `rev`-et, az élő `min`–`max` tartományt és a jogosultságot, majd `number.set_value` / `input_number.set_value` szolgáltatást hív).
 - Legkisebb méret 48×48 képpont. Mást (pl. zár, riasztóközpont, szkript) a kártya figyelmeztetéssel kihagy, az integráció `invalid_format` hibával elutasít.
 
 - **`name` (opcionális, `fmt` 3):** rövid elemnév, legfeljebb **24 bájt UTF-8**, vezérlőkarakter és `|` nélkül. A kártya a szimbólum `name` mezőjéből, ennek hiányában az entitás `friendly_name`-jéből tölti; a szerkesztőben felülírható. A Tessera `TapPopup` kérdése: „`<name>`: bekapcsolod?” (üres `name` esetén az eddigi általános kérdés).
@@ -152,7 +153,7 @@ rekord = "V" x:NN y:NN w:NN size:0|1|2 align:l|c|r [trend:0|1]
        | "P" x:NN y:NN w:NN
        | "F" x:NN y:NN dir:n|e|s|w
        | "A" x:NN y:NN
-       | "T" x:NN y:NN w:NN h:NN confirm:0|1|2    (a lista végén; 2 = select opcióválasztó)
+       | "T" x:NN y:NN w:NN h:NN confirm:0|1|2|3  (a lista végén; 2 = select opcióválasztó, 3 = number értékállító)
 ```
 
 - Verziójegy: `"1"` = régi `fmt` 1/2 (nincs `trend` karakter a `V`-ben); `"2"` = `fmt` 3 (a `V` rekord végén mindig ott a `trend:0|1` karakter).

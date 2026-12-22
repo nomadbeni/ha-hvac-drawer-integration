@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -13,9 +14,26 @@ from homeassistant.helpers import config_validation as cv
 import voluptuous as vol
 
 from .const import DOMAIN, MAX_TAPS, REV_RE
+from .evaluator import to_number
 from .websocket import async_get_manager
 
 _INDEX_RE = re.compile(r"[0-9]{1,3}\Z")
+_NUMBER_RE = re.compile(r"-?[0-9]+(?:\.[0-9]+)?\Z")
+
+
+def _number_value(value: Any) -> float:
+    """Accept a finite number, or its ASCII decimal representation (as ESPHome sends)."""
+    if isinstance(value, bool):
+        raise vol.Invalid("must be a finite number")
+    if isinstance(value, (int, float)) or (
+        isinstance(value, str) and len(value) <= 40 and _NUMBER_RE.match(value)
+    ):
+        num = float(value)
+    else:
+        raise vol.Invalid("must be a finite number")
+    if not math.isfinite(num):
+        raise vol.Invalid("must be a finite number")
+    return num
 
 
 def _index(value: Any) -> int:
@@ -50,11 +68,24 @@ SELECT_SCHEMA = vol.Schema(
 )
 
 
+SET_NUMBER_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ENTITY_ID): cv.entity_id,
+        vol.Required("rev"): vol.All(str, vol.Match(REV_RE)),
+        vol.Required("index"): vol.All(_index, vol.Range(min=0, max=MAX_TAPS - 1)),
+        vol.Required("value"): _number_value,
+    }
+)
+
+
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register the actions."""
     hass.services.async_register(DOMAIN, "tap", _async_tap, schema=TAP_SCHEMA)
     hass.services.async_register(DOMAIN, "select", _async_select, schema=SELECT_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, "set_number", _async_set_number, schema=SET_NUMBER_SCHEMA
+    )
 
 
 async def _async_tap(call: ServiceCall) -> None:
@@ -140,6 +171,64 @@ async def _async_select(call: ServiceCall) -> None:
         domain,
         "select_option",
         {ATTR_ENTITY_ID: entity_id, "option": option},
+        blocking=True,
+        context=call.context,
+    )
+
+
+async def _async_set_number(call: ServiceCall) -> None:
+    """Set a validated numeric value on a published number / input_number tap area."""
+    hass = call.hass
+    if (manager := async_get_manager(hass)) is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="not_loaded"
+        )
+    if (schematic := manager.async_find(call.data[ATTR_ENTITY_ID])) is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="unknown_schematic"
+        )
+    if call.data["rev"] != schematic.rev:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="old_version"
+        )
+    taps = schematic.config["taps"]
+    if call.data["index"] >= len(taps):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="unknown_tap"
+        )
+    tap = taps[call.data["index"]]
+    if tap.get("kind") != "number":
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="unknown_tap"
+        )
+    entity_id = tap["entity"]
+    st = hass.states.get(entity_id)
+    if st is None or st.state in ("unavailable", "unknown"):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="entity_unavailable"
+        )
+    min_v = to_number(st.attributes.get("min"))
+    max_v = to_number(st.attributes.get("max"))
+    lo = 0.0 if min_v is None else min_v
+    hi = 100.0 if max_v is None else max_v
+    value = float(call.data["value"])
+    if not lo < hi or value < lo - 1e-6 or value > hi + 1e-6:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="out_of_range"
+        )
+    value = min(hi, max(lo, value))
+    if (user_id := call.context.user_id) is not None:
+        if (user := await hass.auth.async_get_user(user_id)) is None:
+            raise UnknownUser(context=call.context)
+        if not user.permissions.check_entity(entity_id, POLICY_CONTROL):
+            raise Unauthorized(
+                context=call.context, entity_id=entity_id, permission=POLICY_CONTROL
+            )
+    domain = entity_id.split(".", 1)[0]
+    await hass.services.async_call(
+        domain,
+        "set_value",
+        {ATTR_ENTITY_ID: entity_id, "value": value},
         blocking=True,
         context=call.context,
     )

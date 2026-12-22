@@ -55,6 +55,8 @@ TAP_DOMAINS: Final = (
 # Select / input_select entities open an option picker popup (docs/DISPLAY.md, #52).
 SELECT_DOMAINS: Final = ("select", "input_select")
 MAX_SELECT_OPTIONS: Final = 12
+# Number / input_number entities open a setpoint adjuster popup (docs/DISPLAY.md, #57).
+NUMBER_DOMAINS: Final = ("number", "input_number")
 
 # The card's own limits (src/config.js, src/alarms.js).
 MAX_RULES: Final = 50

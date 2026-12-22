@@ -18,6 +18,9 @@
     }
   },
   "exceptions": {
+    "entity_unavailable": {
+      "message": "A célentitás jelenleg nem elérhető."
+    },
     "invalid_option": {
       "message": "A választott opció nem szerepel az entitás jelenlegi opciói között."
     },
@@ -26,6 +29,9 @@
     },
     "old_version": {
       "message": "A kijelző a rajz régebbi változatát mutatja. Nem történt kapcsolás."
+    },
+    "out_of_range": {
+      "message": "A megadott érték kívül esik az entitás megengedett min–max tartományán."
     },
     "save_failed": {
       "message": "A rajzot nem sikerült elmenteni. A részletek a naplóban vannak."
@@ -78,6 +84,28 @@
         "option": {
           "name": "Opció",
           "description": "A beállítandó opció; szerepelnie kell az entitás aktuális opciólistájában."
+        }
+      }
+    },
+    "set_number": {
+      "name": "Számérték beállítása",
+      "description": "Beállítja a rajz egy érintési területéhez tartozó number vagy input_number entitás értékét. Ezt a műveletet a kijelző hívja.",
+      "fields": {
+        "entity_id": {
+          "name": "Rajz",
+          "description": "A rajz fő image entitása."
+        },
+        "rev": {
+          "name": "Változat",
+          "description": "Az entitás rev attribútuma. Más értéknél nem történik változás."
+        },
+        "index": {
+          "name": "Sorszám",
+          "description": "Az érintési terület sorszáma, 0-tól."
+        },
+        "value": {
+          "name": "Érték",
+          "description": "A beállítandó számérték; az entitás jelenlegi min–max tartományán belül kell lennie."
         }
       }
     }
