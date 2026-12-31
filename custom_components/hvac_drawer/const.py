@@ -34,6 +34,8 @@ MAX_PICTURE_BYTES: Final = 1024 * 1024
 MAX_TINT_BYTES: Final = 256 * 1024
 MAX_BYTES: Final = 2400
 MAX_TEXT_BYTES: Final = 12
+# Tessera cuts the texts of an answer here, and a cut option cannot be selected.
+MAX_OPTION_BYTES: Final = 48
 # What the attributes may really need at run time. Tessera cuts lists when a tile's
 # data exceeds 2583 bytes; the state, the name and the keys around the attributes
 # take up to 163 of them.

@@ -198,10 +198,14 @@ def match_when(
         value = state.get("state")
     if value is None:
         return False
-    text = js_string(value)
-    if "state" in when and not _matches_any(when["state"], text):
+    # A real boolean matches its word and the state Home Assistant would show.
+    if isinstance(value, bool):
+        texts = ("true", "on") if value else ("false", "off")
+    else:
+        texts = (js_string(value),)
+    if "state" in when and not any(_matches_any(when["state"], t) for t in texts):
         return False
-    if "state_not" in when and _matches_any(when["state_not"], text):
+    if "state_not" in when and any(_matches_any(when["state_not"], t) for t in texts):
         return False
     if "above" in when or "below" in when:
         number = to_number(value)

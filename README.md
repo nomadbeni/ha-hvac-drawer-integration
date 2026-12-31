@@ -45,9 +45,22 @@ A kijelző ezt hívja, amikor egy érintési területre koppintasz. Adatai: `ent
 - Csak azt az entitást kapcsolja át (`homeassistant.toggle`; `water_heater` esetén az állapot szerint `water_heater.turn_on` vagy `turn_off`), amelyet a rajzban kapcsolhatónak küldtél el. Más entitást nem lehet megadni neki.
 - Ha a `rev` nem a most érvényes változaté, nem kapcsol.
 - **Ki hívhatja:** a kijelző az ESPHome-on át, felhasználó nélkül hívja, ezért a felhasználó nélküli hívás megengedett (ilyenek az automatizmusok is). Ha felhasználó hívja, csak akkor kapcsol, ha az adott entitást amúgy is vezérelheti. Vagyis **aki hozzáfér a kijelzőhöz, átkapcsolhatja a rajzon kapcsolhatónak jelölt elemeket**: csak olyat jelölj annak, amelynél ez rendben van.
-- Csak `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater` és `humidifier` entitás lehet érintési cél. Zárat, riasztóközpontot, szkriptet az integráció nem fogad el.
+- A `tap` művelettel csak `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater` és `humidifier` entitás kapcsolható. Zárat, riasztóközpontot, szkriptet az integráció nem fogad el. A választókat és a számértékeket lásd lent.
 - Az ESPHome-eszköznél engedélyezni kell, hogy Home Assistant műveletet hívjon (az ESPHome integrációban az eszköz beállításai között). **Ez az engedély nem csak a koppintásra szól: az eszköz ezután a Home Assistant bármely műveletét hívhatja.** Csak olyan kijelzőnek add meg, amelynek a programjában megbízol.
 - A megerősítő kérdést a kijelző teszi fel, az integráció nem tudja ellenőrizni.
+
+### A `hvac_drawer.select` és a `hvac_drawer.set_number` művelet
+
+A kijelző ezekkel állít üzemmódot és alapjelet. A `tap` művelethez hasonlóan csak a rajzban elküldött területre és a most érvényes `rev`-re működnek, felhasználó nélkül hívhatók, felhasználótól pedig csak akkor, ha az entitást vezérelheti.
+
+| Művelet | Adatok | Entitás | Mit tesz |
+|---|---|---|---|
+| `hvac_drawer.select` | `entity_id`, `rev`, `index`, `option` | `select`, `input_select` | a megadott opciót választja ki, ha szerepel az entitás élő opciói között |
+| `hvac_drawer.set_number` | `entity_id`, `rev`, `index`, `value` | `number`, `input_number` | az értéket beállítja, ha az élő `min` és `max` közé esik |
+
+- **A kártya ezeket a területeket automatikusan elküldi**, ha az elem `tap_action` beállítása az alapértelmezett vagy `more-info`. Vagyis **aki hozzáfér a kijelzőhöz, üzemmódot és alapjelet is állíthat**, akkor is, ha semmit sem jelöltél kapcsolhatónak.
+- Kikapcsolás: az elemen `tap_action: none`, majd küldd újra a rajzot.
+- A kijelzőn a 48 bájtnál (UTF-8) hosszabb opció nem jelenik meg és nem választható; a megmaradók közül az első 12 látszik.
 
 ## Eltávolítás
 
@@ -105,7 +118,9 @@ Home Assistant integration that makes schematics drawn with the [HVAC Drawer](ht
 
 **Use:** send the schematic from the card's editor (administrators only), then choose the main entity, for example `image.hvac_kazanhaz`, in the Tessera tile. Delete a schematic on its device page. Deleting the integration deletes every schematic, picture and entity.
 
-**Who may call `hvac_drawer.tap`:** the display calls it through ESPHome, which has no user, so calls without a user are allowed. A user's call works only if that user may control the entity. The action toggles only entities that were published as tappable (a `water_heater` gets `turn_on` or `turn_off` according to its state), and only if the `rev` matches the live version. This means that **anyone with access to the display can toggle those elements**. The `index` must be a whole number or a text of digits. Only `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater` and `humidifier` entities can be tap targets. The ESPHome device must be allowed to perform Home Assistant actions; **that permission is not limited to taps, the device can then call any Home Assistant action**, so give it only to a display whose firmware you trust.
+**Who may call `hvac_drawer.tap`:** the display calls it through ESPHome, which has no user, so calls without a user are allowed. A user's call works only if that user may control the entity. The action toggles only entities that were published as tappable (a `water_heater` gets `turn_on` or `turn_off` according to its state), and only if the `rev` matches the live version. This means that **anyone with access to the display can toggle those elements**. The `index` must be a whole number or a text of digits. The `tap` action works only on `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater` and `humidifier` entities. The ESPHome device must be allowed to perform Home Assistant actions; **that permission is not limited to taps, the device can then call any Home Assistant action**, so give it only to a display whose firmware you trust.
+
+**Modes and setpoints:** `hvac_drawer.select` (`entity_id`, `rev`, `index`, `option`; `select` / `input_select`) picks an option that the entity offers right now, and `hvac_drawer.set_number` (`entity_id`, `rev`, `index`, `value`; `number` / `input_number`) sets a value within its live `min` and `max`. The same rules on users and `rev` apply as for `tap`. **The card sends these areas automatically** when the element's `tap_action` is the default or `more-info`, so **anyone with access to the display can also change modes and setpoints**, even if you marked nothing as tappable. To turn this off, set `tap_action: none` on the element and send the schematic again. Options longer than 48 bytes (UTF-8) cannot be chosen on the display; the first 12 of the rest are shown.
 
 **Database:** every update of the main entity adds a row to the recorder's `states` table, although the attributes are not recorded. With constantly changing numbers this is **up to 17,280 rows a day per schematic**, more if state marks also change often. The history of these entities is not needed, so exclude them in `configuration.yaml` and restart Home Assistant (merge it into an existing `recorder:` section, and use your own names if you renamed the entities):
 

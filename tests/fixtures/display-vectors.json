@@ -8,7 +8,9 @@
   "A string is a number if JavaScript Number() accepts it, it is not empty, at most 40 characters long after trimming and finite.",
   "body: the state character that colours the symbol (M only); tint: [point with a black state colour, mask, colour, result] of one colour channel.",
   "Acknowledgement does not exist on the display: an acknowledged alarm is still an alarm.",
-  "An empty string packs to an empty list."
+  "An empty string packs to an empty list.",
+  "A boolean attribute matches both of its names in state and state_not: true is \"true\" and \"on\", false is \"false\" and \"off\"; a text or a number does not.",
+  "alarm_lists: slots are the bells with their names, active the numbers of the active ones, bytes the worst case of the whole in fmt 3."
  ],
  "look_chars": {
   "running": "r",
@@ -2351,6 +2353,1017 @@
    },
    "text": "1",
    "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute true is true",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "true"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute true, state_not true",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "true"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute true is on",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute true, state_not on",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute true is not false",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "false"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute true, state_not false matches",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "false"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute true is not off",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "off"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute true, state_not off matches",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "off"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute true in a list",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": [
+        "eco",
+        "on"
+       ]
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute true, state_not list",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": [
+        "eco",
+        "on"
+       ]
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute true is no number",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "on",
+       "above": -1
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute true is case sensitive",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "ON"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute false is false",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "false"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute false, state_not false",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "false"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute false is off",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "off"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute false, state_not off",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "off"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute false is not true",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "true"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute false, state_not true matches",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "true"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute false is not on",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute false, state_not on matches",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute false in a list",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": [
+        "eco",
+        "off"
+       ]
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "w"
+  },
+  {
+   "name": "rule attribute false, state_not list",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state_not": [
+        "eco",
+        "off"
+       ]
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute false is no number",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "off",
+       "above": -1
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute false is case sensitive",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "OFF"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": false
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute text true is not on",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": "true"
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute text on is not true",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "true"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": "on"
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute number 1 is not on",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": [
+        "on",
+        "true"
+       ]
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": 1
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule attribute list of a boolean is not on",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "attribute": "tavollet",
+       "state": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "1",
+     "attributes": {
+      "tavollet": [
+       true
+      ]
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "-"
+  },
+  {
+   "name": "rule state text true is not on",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "state": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "true",
+     "attributes": {}
+    }
+   },
+   "text": "true",
+   "wire": "true",
+   "state": "-"
+  },
+  {
+   "name": "rule boolean attribute of another entity",
+   "decimal": ",",
+   "slot": {
+    "k": "V",
+    "x": 10,
+    "y": 20,
+    "w": 90,
+    "size": 1,
+    "align": "l",
+    "entity": "sensor.puffer_felso_homerseklet",
+    "rules": [
+     {
+      "when": {
+       "entity": "climate.nappali",
+       "attribute": "tavollet",
+       "state": "on"
+      },
+      "look": "warning"
+     }
+    ]
+   },
+   "states": {
+    "sensor.puffer_felso_homerseklet": {
+     "state": "5",
+     "attributes": {}
+    },
+    "climate.nappali": {
+     "state": "heat",
+     "attributes": {
+      "tavollet": true
+     }
+    }
+   },
+   "text": "5",
+   "wire": "5",
    "state": "w"
   },
   {
@@ -5586,6 +6599,64 @@
    "state": "f"
   },
   {
+   "name": "A alarm_when boolean attribute",
+   "decimal": ",",
+   "slot": {
+    "k": "A",
+    "x": 10,
+    "y": 20,
+    "entities": [
+     "sensor.rendszer_nyomas"
+    ],
+    "alarm_when": [
+     {
+      "attribute": "hiba",
+      "state": "on"
+     }
+    ]
+   },
+   "states": {
+    "sensor.rendszer_nyomas": {
+     "state": "1.5",
+     "attributes": {
+      "hiba": true
+     }
+    }
+   },
+   "text": "1",
+   "wire": "1",
+   "state": "f"
+  },
+  {
+   "name": "A alarm_when boolean attribute, no alarm",
+   "decimal": ",",
+   "slot": {
+    "k": "A",
+    "x": 10,
+    "y": 20,
+    "entities": [
+     "sensor.rendszer_nyomas"
+    ],
+    "alarm_when": [
+     {
+      "attribute": "hiba",
+      "state": "on"
+     }
+    ]
+   },
+   "states": {
+    "sensor.rendszer_nyomas": {
+     "state": "1.5",
+     "attributes": {
+      "hiba": false
+     }
+    }
+   },
+   "text": "0",
+   "wire": "0",
+   "state": "-"
+  },
+  {
    "name": "P 40",
    "decimal": ",",
    "slot": {
@@ -7845,6 +8916,1853 @@
     "0lVx161391cV2e763a2rV538b3b0lT2s5k1c1o0Ty8hk1c1c",
     "1"
    ]
+  }
+ ],
+ "alarm_lists": [
+  {
+   "name": "one bell, none active",
+   "width": 200,
+   "height": 200,
+   "slots": [
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "Kazán hiba",
+      "Füstgáz"
+     ]
+    }
+   ],
+   "active": [
+    ""
+   ],
+   "an": [
+    "Kazán hiba|Füstgáz"
+   ],
+   "a": [],
+   "bytes": 172
+  },
+  {
+   "name": "a bell without names keeps its place",
+   "width": 200,
+   "height": 200,
+   "slots": [
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "Kazán hiba"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": []
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "Fagy",
+      "Szűrő"
+     ]
+    }
+   ],
+   "active": [
+    "0",
+    "",
+    "1"
+   ],
+   "an": [
+    "Kazán hiba;;Fagy|Szűrő"
+   ],
+   "a": [
+    "0||1"
+   ],
+   "bytes": 199
+  },
+  {
+   "name": "separators in a name, 24 bytes",
+   "width": 200,
+   "height": 200,
+   "slots": [
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "a|b;c",
+      "Fűtési szivattyú hibája"
+     ]
+    }
+   ],
+   "active": [
+    "01"
+   ],
+   "an": [
+    "a b c|Fűtési szivattyú hib"
+   ],
+   "a": [
+    "01"
+   ],
+   "bytes": 180
+  },
+  {
+   "name": "two bells of 12 long names",
+   "width": 200,
+   "height": 200,
+   "slots": [
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "0xxxxxxxxxxxxxxxxxxxxxxx",
+      "1xxxxxxxxxxxxxxxxxxxxxxx",
+      "2xxxxxxxxxxxxxxxxxxxxxxx",
+      "3xxxxxxxxxxxxxxxxxxxxxxx",
+      "4xxxxxxxxxxxxxxxxxxxxxxx",
+      "5xxxxxxxxxxxxxxxxxxxxxxx",
+      "6xxxxxxxxxxxxxxxxxxxxxxx",
+      "7xxxxxxxxxxxxxxxxxxxxxxx",
+      "8xxxxxxxxxxxxxxxxxxxxxxx",
+      "9xxxxxxxxxxxxxxxxxxxxxxx",
+      "10xxxxxxxxxxxxxxxxxxxxxx",
+      "11xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "12xxxxxxxxxxxxxxxxxxxxxx",
+      "13xxxxxxxxxxxxxxxxxxxxxx",
+      "14xxxxxxxxxxxxxxxxxxxxxx",
+      "15xxxxxxxxxxxxxxxxxxxxxx",
+      "16xxxxxxxxxxxxxxxxxxxxxx",
+      "17xxxxxxxxxxxxxxxxxxxxxx",
+      "18xxxxxxxxxxxxxxxxxxxxxx",
+      "19xxxxxxxxxxxxxxxxxxxxxx",
+      "20xxxxxxxxxxxxxxxxxxxxxx",
+      "21xxxxxxxxxxxxxxxxxxxxxx",
+      "22xxxxxxxxxxxxxxxxxxxxxx",
+      "23xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    }
+   ],
+   "active": [
+    "0123456789ab",
+    "0123456789ab"
+   ],
+   "an": [
+    "0xxxxxxxxxxxxxxxxxxxxxxx|1xxxxxxxxxxxxxxxxxxxxxx",
+    "x|2xxxxxxxxxxxxxxxxxxxxxxx|3xxxxxxxxxxxxxxxxxxxx",
+    "xxx|4xxxxxxxxxxxxxxxxxxxxxxx|5xxxxxxxxxxxxxxxxxx",
+    "xxxxx|6xxxxxxxxxxxxxxxxxxxxxxx|7xxxxxxxxxxxxxxxx",
+    "xxxxxxx|8xxxxxxxxxxxxxxxxxxxxxxx|9xxxxxxxxxxxxxx",
+    "xxxxxxxxx|10xxxxxxxxxxxxxxxxxxxxxx|11xxxxxxxxxxx",
+    "xxxxxxxxxxx;12xxxxxxxxxxxxxxxxxxxxxx|13xxxxxxxxx",
+    "xxxxxxxxxxxxx|14xxxxxxxxxxxxxxxxxxxxxx|15xxxxxxx",
+    "xxxxxxxxxxxxxxx|16xxxxxxxxxxxxxxxxxxxxxx|17xxxxx",
+    "xxxxxxxxxxxxxxxxx|18xxxxxxxxxxxxxxxxxxxxxx|19xxx",
+    "xxxxxxxxxxxxxxxxxxx|20xxxxxxxxxxxxxxxxxxxxxx|21x",
+    "xxxxxxxxxxxxxxxxxxxxx|22xxxxxxxxxxxxxxxxxxxxxx|2",
+    "3xxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   "a": [
+    "0123456789ab|0123456789ab"
+   ],
+   "bytes": 819
+  },
+  {
+   "name": "longest an in 2400 bytes",
+   "width": 200,
+   "height": 200,
+   "slots": [
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "0xxxxxxxxxxxxxxxxxxxxxxx",
+      "1xxxxxxxxxxxxxxxxxxxxxxx",
+      "2xxxxxxxxxxxxxxxxxxxxxxx",
+      "3xxxxxxxxxxxxxxxxxxxxxxx",
+      "4xxxxxxxxxxxxxxxxxxxxxxx",
+      "5xxxxxxxxxxxxxxxxxxxxxxx",
+      "6xxxxxxxxxxxxxxxxxxxxxxx",
+      "7xxxxxxxxxxxxxxxxxxxxxxx",
+      "8xxxxxxxxxxxxxxxxxxxxxxx",
+      "9xxxxxxxxxxxxxxxxxxxxxxx",
+      "10xxxxxxxxxxxxxxxxxxxxxx",
+      "11xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "12xxxxxxxxxxxxxxxxxxxxxx",
+      "13xxxxxxxxxxxxxxxxxxxxxx",
+      "14xxxxxxxxxxxxxxxxxxxxxx",
+      "15xxxxxxxxxxxxxxxxxxxxxx",
+      "16xxxxxxxxxxxxxxxxxxxxxx",
+      "17xxxxxxxxxxxxxxxxxxxxxx",
+      "18xxxxxxxxxxxxxxxxxxxxxx",
+      "19xxxxxxxxxxxxxxxxxxxxxx",
+      "20xxxxxxxxxxxxxxxxxxxxxx",
+      "21xxxxxxxxxxxxxxxxxxxxxx",
+      "22xxxxxxxxxxxxxxxxxxxxxx",
+      "23xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "24xxxxxxxxxxxxxxxxxxxxxx",
+      "25xxxxxxxxxxxxxxxxxxxxxx",
+      "26xxxxxxxxxxxxxxxxxxxxxx",
+      "27xxxxxxxxxxxxxxxxxxxxxx",
+      "28xxxxxxxxxxxxxxxxxxxxxx",
+      "29xxxxxxxxxxxxxxxxxxxxxx",
+      "30xxxxxxxxxxxxxxxxxxxxxx",
+      "31xxxxxxxxxxxxxxxxxxxxxx",
+      "32xxxxxxxxxxxxxxxxxxxxxx",
+      "33xxxxxxxxxxxxxxxxxxxxxx",
+      "34xxxxxxxxxxxxxxxxxxxxxx",
+      "35xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "36xxxxxxxxxxxxxxxxxxxxxx",
+      "37xxxxxxxxxxxxxxxxxxxxxx",
+      "38xxxxxxxxxxxxxxxxxxxxxx",
+      "39xxxxxxxxxxxxxxxxxxxxxx",
+      "40xxxxxxxxxxxxxxxxxxxxxx",
+      "41xxxxxxxxxxxxxxxxxxxxxx",
+      "42xxxxxxxxxxxxxxxxxxxxxx",
+      "43xxxxxxxxxxxxxxxxxxxxxx",
+      "44xxxxxxxxxxxxxxxxxxxxxx",
+      "45xxxxxxxxxxxxxxxxxxxxxx",
+      "46xxxxxxxxxxxxxxxxxxxxxx",
+      "47xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "48xxxxxxxxxxxxxxxxxxxxxx",
+      "49xxxxxxxxxxxxxxxxxxxxxx",
+      "50xxxxxxxxxxxxxxxxxxxxxx",
+      "51xxxxxxxxxxxxxxxxxxxxxx",
+      "52xxxxxxxxxxxxxxxxxxxxxx",
+      "53xxxxxxxxxxxxxxxxxxxxxx",
+      "54xxxxxxxxxxxxxxxxxxxxxx",
+      "55xxxxxxxxxxxxxxxxxxxxxx",
+      "56xxxxxxxxxxxxxxxxxxxxxx",
+      "57xxxxxxxxxxxxxxxxxxxxxx",
+      "58xxxxxxxxxxxxxxxxxxxxxx",
+      "59xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "60xxxxxxxxxxxxxxxxxxxxxx",
+      "61xxxxxxxxxxxxxxxxxxxxxx",
+      "62xxxxxxxxxxxxxxxxxxxxxx",
+      "63xxxxxxxxxxxxxxxxxxxxxx",
+      "64xxxxxxxxxxxxxxxxxxxxxx",
+      "65xxxxxxxxxxxxxxxxxxxxxx",
+      "66xxxxxxxxxxxxxxxxxxxxxx",
+      "67xxxxxxxxxxxxxxxxxxxxxx",
+      "68xxxxxxxxxxxxxxxxxxxxxx",
+      "69xxxxxxxxxxxxxxxxxxxxxx",
+      "70xxxxxxxxxxxxxxxxxxxxxx",
+      "71xxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "72xxxxxxxxxxxxxxxxxxxxxx",
+      "73xxxxxxxxxxxxxxxxxxxxxx",
+      "74xxxxxxxxxxxxxxxxxxxxxx",
+      "75xxxxxxxxxxxxxxxxxxxxxx",
+      "76xxxxxxxxxxxxxxxxxxxxxx",
+      "77xxxxxxxxxxxxxxxxxxxxxx",
+      "78xxxxxxxxxxxxxxxxxxxxxx",
+      "79xx"
+     ]
+    }
+   ],
+   "active": [
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "01234567"
+   ],
+   "an": [
+    "0xxxxxxxxxxxxxxxxxxxxxxx|1xxxxxxxxxxxxxxxxxxxxxx",
+    "x|2xxxxxxxxxxxxxxxxxxxxxxx|3xxxxxxxxxxxxxxxxxxxx",
+    "xxx|4xxxxxxxxxxxxxxxxxxxxxxx|5xxxxxxxxxxxxxxxxxx",
+    "xxxxx|6xxxxxxxxxxxxxxxxxxxxxxx|7xxxxxxxxxxxxxxxx",
+    "xxxxxxx|8xxxxxxxxxxxxxxxxxxxxxxx|9xxxxxxxxxxxxxx",
+    "xxxxxxxxx|10xxxxxxxxxxxxxxxxxxxxxx|11xxxxxxxxxxx",
+    "xxxxxxxxxxx;12xxxxxxxxxxxxxxxxxxxxxx|13xxxxxxxxx",
+    "xxxxxxxxxxxxx|14xxxxxxxxxxxxxxxxxxxxxx|15xxxxxxx",
+    "xxxxxxxxxxxxxxx|16xxxxxxxxxxxxxxxxxxxxxx|17xxxxx",
+    "xxxxxxxxxxxxxxxxx|18xxxxxxxxxxxxxxxxxxxxxx|19xxx",
+    "xxxxxxxxxxxxxxxxxxx|20xxxxxxxxxxxxxxxxxxxxxx|21x",
+    "xxxxxxxxxxxxxxxxxxxxx|22xxxxxxxxxxxxxxxxxxxxxx|2",
+    "3xxxxxxxxxxxxxxxxxxxxxx;24xxxxxxxxxxxxxxxxxxxxxx",
+    "|25xxxxxxxxxxxxxxxxxxxxxx|26xxxxxxxxxxxxxxxxxxxx",
+    "xx|27xxxxxxxxxxxxxxxxxxxxxx|28xxxxxxxxxxxxxxxxxx",
+    "xxxx|29xxxxxxxxxxxxxxxxxxxxxx|30xxxxxxxxxxxxxxxx",
+    "xxxxxx|31xxxxxxxxxxxxxxxxxxxxxx|32xxxxxxxxxxxxxx",
+    "xxxxxxxx|33xxxxxxxxxxxxxxxxxxxxxx|34xxxxxxxxxxxx",
+    "xxxxxxxxxx|35xxxxxxxxxxxxxxxxxxxxxx;36xxxxxxxxxx",
+    "xxxxxxxxxxxx|37xxxxxxxxxxxxxxxxxxxxxx|38xxxxxxxx",
+    "xxxxxxxxxxxxxx|39xxxxxxxxxxxxxxxxxxxxxx|40xxxxxx",
+    "xxxxxxxxxxxxxxxx|41xxxxxxxxxxxxxxxxxxxxxx|42xxxx",
+    "xxxxxxxxxxxxxxxxxx|43xxxxxxxxxxxxxxxxxxxxxx|44xx",
+    "xxxxxxxxxxxxxxxxxxxx|45xxxxxxxxxxxxxxxxxxxxxx|46",
+    "xxxxxxxxxxxxxxxxxxxxxx|47xxxxxxxxxxxxxxxxxxxxxx;",
+    "48xxxxxxxxxxxxxxxxxxxxxx|49xxxxxxxxxxxxxxxxxxxxx",
+    "x|50xxxxxxxxxxxxxxxxxxxxxx|51xxxxxxxxxxxxxxxxxxx",
+    "xxx|52xxxxxxxxxxxxxxxxxxxxxx|53xxxxxxxxxxxxxxxxx",
+    "xxxxx|54xxxxxxxxxxxxxxxxxxxxxx|55xxxxxxxxxxxxxxx",
+    "xxxxxxx|56xxxxxxxxxxxxxxxxxxxxxx|57xxxxxxxxxxxxx",
+    "xxxxxxxxx|58xxxxxxxxxxxxxxxxxxxxxx|59xxxxxxxxxxx",
+    "xxxxxxxxxxx;60xxxxxxxxxxxxxxxxxxxxxx|61xxxxxxxxx",
+    "xxxxxxxxxxxxx|62xxxxxxxxxxxxxxxxxxxxxx|63xxxxxxx",
+    "xxxxxxxxxxxxxxx|64xxxxxxxxxxxxxxxxxxxxxx|65xxxxx",
+    "xxxxxxxxxxxxxxxxx|66xxxxxxxxxxxxxxxxxxxxxx|67xxx",
+    "xxxxxxxxxxxxxxxxxxx|68xxxxxxxxxxxxxxxxxxxxxx|69x",
+    "xxxxxxxxxxxxxxxxxxxxx|70xxxxxxxxxxxxxxxxxxxxxx|7",
+    "1xxxxxxxxxxxxxxxxxxxxxx;72xxxxxxxxxxxxxxxxxxxxxx",
+    "|73xxxxxxxxxxxxxxxxxxxxxx|74xxxxxxxxxxxxxxxxxxxx",
+    "xx|75xxxxxxxxxxxxxxxxxxxxxx|76xxxxxxxxxxxxxxxxxx",
+    "xxxx|77xxxxxxxxxxxxxxxxxxxxxx|78xxxxxxxxxxxxxxxx",
+    "xxxxxx|79xx"
+   ],
+   "a": [
+    "0123456789ab|0123456789ab|0123456789ab|012345678",
+    "9ab|0123456789ab|0123456789ab|01234567"
+   ],
+   "bytes": 2400
+  },
+  {
+   "name": "longest a in 2400 bytes",
+   "width": 200,
+   "height": 200,
+   "slots": [
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    },
+    {
+     "k": "A",
+     "x": 10,
+     "y": 20,
+     "entities": [
+      "binary_sensor.kazan_hiba"
+     ],
+     "names": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    }
+   ],
+   "active": [
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789ab",
+    "0123456789a"
+   ],
+   "an": [
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "|||||||||||;|||||||||||;|||||||||||;|||||||||||;",
+    "||||||||||"
+   ],
+   "a": [
+    "0123456789ab|0123456789ab|0123456789ab|012345678",
+    "9ab|0123456789ab|0123456789ab|0123456789ab|01234",
+    "56789ab|0123456789ab|0123456789ab|0123456789ab|0",
+    "123456789ab|0123456789ab|0123456789ab|0123456789",
+    "ab|0123456789ab|0123456789ab|0123456789ab|012345",
+    "6789ab|0123456789ab|0123456789ab|0123456789ab|01",
+    "23456789ab|0123456789ab|0123456789ab|0123456789a",
+    "b|0123456789ab|0123456789ab|0123456789ab|0123456",
+    "789ab|0123456789ab|0123456789ab|0123456789ab|012",
+    "3456789ab|0123456789ab|0123456789ab|0123456789ab",
+    "|0123456789ab|0123456789ab|0123456789ab|01234567",
+    "89ab|0123456789ab|0123456789ab|0123456789ab|0123",
+    "456789ab|0123456789ab|0123456789ab|0123456789ab|",
+    "0123456789ab|0123456789ab|0123456789ab|012345678",
+    "9ab|0123456789ab|0123456789ab|0123456789ab|01234",
+    "56789ab|0123456789ab|0123456789ab|0123456789ab|0",
+    "123456789ab|0123456789a"
+   ],
+   "bytes": 2400
   }
  ],
  "pack_v": [

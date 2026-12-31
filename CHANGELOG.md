@@ -2,6 +2,11 @@
 
 ## Kiadatlan
 
+- **Logikai attribútum a feltételben (kártya #85):** az igaz attribútum a `"true"` és az `"on"`, a hamis a `"false"` és az `"off"` értékkel is egyezik, ugyanúgy, mint a kártyán. Emiatt egy `state_not: "on"` feltétel igaz attribútumnál már nem teljesül (`state_not: "off"` hamisnál sem).
+- **Hosszú opciók (Tessera-plugin #34):** a 48 bájtnál hosszabb opció kimarad a választóból (eddig 63 volt, de a kijelző levágta és nem lehetett kiválasztani); a `current` ilyenkor üres.
+- **Tizedesjel és tizedesek (Tessera-plugin #40):** az előzmény- és a számérték-válasz `decimal` mezőt ad; `precision` nélkül az előzmény annyi tizedesre kerekít, amennyi az értékekhez kell (1–6).
+- **README (#20):** a `select` és a `set_number` művelet, az automatikus küldés és a kikapcsolása, magyarul és angolul.
+- **Közös szerződés (#21):** a `docs/DISPLAY.md`, a tesztvektorok és a CI rögzített társ-változatai frissítve.
 - **Színezés nélküli `fmt` 2 rajz (#13):** a kijelző `fmt: 1`-et kap, így a plugin megjeleníti.
 - **Koppintás (#15):** a `water_heater` az állapota szerint `turn_on` / `turn_off` hívást kap; a `tap` művelet `select` és `number` területre `unknown_tap` hibát ad.
 - **Számérték (#17):** a `set_number` a hatványalakú értéket (`1e7`, `1e-5`) is elfogadja.
