@@ -150,6 +150,9 @@ def build_attributes(
     size in JSON, so that Tessera never has to cut a list.
     """
     eff_fmt = (FMT_PLAIN if picture is None else FMT_TINTED) if fmt is None else fmt
+    # fmt 2 promises the version of a tinted picture; without colours it is fmt 1.
+    if eff_fmt == FMT_TINTED and picture is None:
+        eff_fmt = FMT_PLAIN
     attributes: dict[str, Any] = {
         "fmt": eff_fmt,
         "rev": rev,
