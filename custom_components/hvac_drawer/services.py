@@ -7,7 +7,13 @@ import re
 from typing import Any
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL
-from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TOGGLE
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    SERVICE_TOGGLE,
+    SERVICE_TURN_OFF,
+    SERVICE_TURN_ON,
+    STATE_OFF,
+)
 from homeassistant.core import DOMAIN as HA_DOMAIN, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError, Unauthorized, UnknownUser
 from homeassistant.helpers import config_validation as cv
@@ -18,7 +24,8 @@ from .evaluator import to_number
 from .websocket import async_get_manager
 
 _INDEX_RE = re.compile(r"[0-9]{1,3}\Z")
-_NUMBER_RE = re.compile(r"-?[0-9]+(?:\.[0-9]+)?\Z")
+# With an exponent too: the display's JSON writer sends 1e7 and 1e-5 that way.
+_NUMBER_RE = re.compile(r"-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\Z")
 
 
 def _number_value(value: Any) -> float:
@@ -89,7 +96,7 @@ def async_register(hass: HomeAssistant) -> None:
 
 
 async def _async_tap(call: ServiceCall) -> None:
-    """Toggle the entity of a published tap area, and nothing else."""
+    """Toggle the entity of a published toggle area, and nothing else."""
     hass = call.hass
     if (manager := async_get_manager(hass)) is None:
         raise ServiceValidationError(
@@ -108,7 +115,12 @@ async def _async_tap(call: ServiceCall) -> None:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="unknown_tap"
         )
-    entity_id = taps[call.data["index"]]["entity"]
+    tap = taps[call.data["index"]]
+    if tap.get("kind", "toggle") != "toggle":
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="unknown_tap"
+        )
+    entity_id = tap["entity"]
     # A display has no user. A person needs the right to control the entity.
     if (user_id := call.context.user_id) is not None:
         if (user := await hass.auth.async_get_user(user_id)) is None:
@@ -117,9 +129,19 @@ async def _async_tap(call: ServiceCall) -> None:
             raise Unauthorized(
                 context=call.context, entity_id=entity_id, permission=POLICY_CONTROL
             )
+    domain, service = HA_DOMAIN, SERVICE_TOGGLE
+    # There is no water_heater.toggle: decide by the state, as the frontend does.
+    if entity_id.split(".", 1)[0] == "water_heater":
+        state = hass.states.get(entity_id)
+        domain = "water_heater"
+        service = (
+            SERVICE_TURN_ON
+            if state is not None and state.state == STATE_OFF
+            else SERVICE_TURN_OFF
+        )
     await hass.services.async_call(
-        HA_DOMAIN,
-        SERVICE_TOGGLE,
+        domain,
+        service,
         {ATTR_ENTITY_ID: entity_id},
         blocking=True,
         context=call.context,

@@ -134,3 +134,7 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 ## 2026-12-31 – Claude (Anthropic) – fix-elozmeny-nevek – előzménylekérés és nevek (#12, #14, #16, #18, #19)
 - A lekérés a recorder végrehajtóján fut (attribútumnál `get_significant_states`), a ritkítás `null`-t ad a kimaradásra, a memóriaminták ideje naptári időre számolódik át. Tesztek: `tests/test_history.py` (valódi memóriabeli recorderrel).
 - A teszt befagyasztott órája a `loop.time()`-ot is naptári időre állítja, ezért a #18 tesztje valódi órával fut.
+
+## 2026-12-31 – Claude (Anthropic) – fix-fmt2-kind-hatvany – fmt 2, koppintás, hatványalak (#13, #15, #17)
+- Javítva a `build_attributes`-ban és a `services.py`-ban; README (hu, en) a `water_heater` hívásával. Tesztek: `tests/test_display_calls.py`.
+- A `docs/DISPLAY.md` 3. pontja a toggle területnél csak `homeassistant.toggle`-t ír; a `water_heater` kivételt a közös szerződés következő módosításakor érdemes beleírni.

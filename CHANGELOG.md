@@ -2,6 +2,10 @@
 
 ## Kiadatlan
 
+- **Színezés nélküli `fmt` 2 rajz (#13):** a kijelző `fmt: 1`-et kap, így a plugin megjeleníti.
+- **Koppintás (#15):** a `water_heater` az állapota szerint `turn_on` / `turn_off` hívást kap; a `tap` művelet `select` és `number` területre `unknown_tap` hibát ad.
+- **Számérték (#17):** a `set_number` a hatványalakú értéket (`1e7`, `1e-5`) is elfogadja.
+- **Trend-ablak üres idővödre (#14 kiegészítése):** az üres vödör az utolsó mért értéket tartja, nem az előző vödör átlagát.
 - **Trend-ablak attribútumon (#12):** a csak attribútumot érintő változások is bekerülnek a görbébe.
 - **Adatkimaradás (#14):** a nem elérhető szakasz `null`, vagyis szakadás a görbén, nem az utolsó érték ismétlése.
 - **Előzménylekérés (#16):** az olvasás és a feldolgozás a recorder saját végrehajtóján fut, az adatbázishiba a naplóba kerül.
