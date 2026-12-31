@@ -53,6 +53,7 @@ from .evaluator import (
     evaluate_alarm_indices,
     evaluate_body,
     evaluate_slot,
+    prune_samples,
     slot_entities,
     to_number,
 )
@@ -106,6 +107,7 @@ class Schematic:
         self._cancel_mark_timer: CALLBACK_TYPE | None = None
         self._cancel_text_timer: CALLBACK_TYPE | None = None
         self._cancel_picture_timer: CALLBACK_TYPE | None = None
+        self._cancel_trend_timer: CALLBACK_TYPE | None = None
         self._picture = 0
         self.replace(config, rev, updated)
 
@@ -131,7 +133,7 @@ class Schematic:
         self._texts: list[str] = [""] * len(config["slots"])
         self._marks: list[str] = ["-"] * len(config["slots"])
         self._trends: list[str] = ["."] * len(config["slots"])
-        self._trend_samples: dict[int, list[tuple[float, float]]] = {}
+        self._trend_samples: dict[int, list[tuple[float, float | None]]] = {}
         self._active_alarms: list[str] = [
             "" for slot in config["slots"] if slot["k"] == "A"
         ]
@@ -192,6 +194,7 @@ class Schematic:
             "_cancel_mark_timer",
             "_cancel_text_timer",
             "_cancel_picture_timer",
+            "_cancel_trend_timer",
         ):
             if (cancel := getattr(self, name)) is not None:
                 cancel()
@@ -211,6 +214,11 @@ class Schematic:
     def _async_mark_timer(self, _now: datetime) -> None:
         self._cancel_mark_timer = None
         self._evaluate()
+        self._show_changes()
+
+    @callback
+    def _show_changes(self) -> None:
+        """Show what was evaluated: marks at once, numbers and trends slower."""
         if (
             self._marks != self._shown_marks
             or self._active_alarms != self._shown_active_alarms
@@ -234,6 +242,47 @@ class Schematic:
         # A change after the last evaluation has its own mark timer.
         if self._texts != self._shown_texts or self._trends != self._shown_trends:
             self._show()
+
+    @callback
+    def _async_trend_timer(self, _now: datetime) -> None:
+        self._cancel_trend_timer = None
+        now_ts = self.hass.loop.time()
+        for index, samples in self._trend_samples.items():
+            self._update_trend(index, samples, now_ts)
+        self._plan_trend_timer(now_ts)
+        self._show_changes()
+
+    @callback
+    def _update_trend(
+        self, index: int, samples: list[tuple[float, float | None]], now_ts: float
+    ) -> None:
+        samples = prune_samples(samples, now_ts - TREND_WINDOW_S)
+        self._trend_samples[index] = samples
+        self._trends[index] = compute_trend(
+            samples, now_ts, self.config["slots"][index], TREND_WINDOW_S
+        )
+
+    @callback
+    def _plan_trend_timer(self, now_ts: float) -> None:
+        """Look again when the next sample becomes the start of the window.
+
+        A trend can change then, without any state change.
+        """
+        if self._cancel_trend_timer is not None:
+            self._cancel_trend_timer()
+            self._cancel_trend_timer = None
+        cutoff = now_ts - TREND_WINDOW_S
+        later = [
+            when
+            for samples in self._trend_samples.values()
+            for when, _ in samples
+            if when > cutoff
+        ]
+        if later:
+            # A little later, so that an early timer does not miss the sample.
+            self._cancel_trend_timer = async_call_later(
+                self.hass, min(later) - cutoff + 0.1, self._async_trend_timer
+            )
 
     @callback
     def _async_picture_timer(self, _now: datetime) -> None:
@@ -310,21 +359,18 @@ class Schematic:
                     if st and st.get("state") not in ("unavailable", "unknown")
                     else None
                 )
-                buf = [
-                    s
-                    for s in self._trend_samples.get(index, [])
-                    if s[0] >= now_ts - TREND_WINDOW_S
-                ]
-                if num is not None:
-                    buf.append((now_ts, num))
-                self._trend_samples[index] = buf
-                self._trends[index] = compute_trend(buf, now_ts, slot, TREND_WINDOW_S)
+                samples = self._trend_samples.get(index, [])
+                # Only changes: a repeated report adds nothing.
+                if not samples or samples[-1][1] != num:
+                    samples = [*samples, (now_ts, num)]
+                self._update_trend(index, samples, now_ts)
             if slot["k"] == "A":
                 self._active_alarms[bell_pos[index]] = evaluate_alarm_indices(
                     slot, states, MAX_ALARM_NAMES
                 )
             if self.tinted and slot["k"] == "M":
                 self._bodies[index] = evaluate_body(slot, states)
+        self._plan_trend_timer(now_ts)
 
     @callback
     def _show(self) -> None:

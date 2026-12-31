@@ -1,5 +1,9 @@
 # Változások
 
+## Kiadatlan
+
+- **A trendjel nem ragad be (#11):** a 10 perces ablak elején érvényes érték megmarad kiinduló értéknek, nem elérhető vagy nem számértékű állapotnál a jel `.`, és a jel az idő múlásával is frissül, állapotváltozás nélkül.
+
 ## 0.4.0
 
 - **Számérték állítása a kijelzőről (#57):** új `hvac_drawer/number` WS parancs (élő érték, `min`, `max`, `step`, mértékegység, entitásazonosító nélkül) és `hvac_drawer.set_number` művelet (ellenőrzi a `rev`-et, a `kind`-ot, az élő tartományt és a `POLICY_CONTROL` jogot; a szövegként küldött számot is elfogadja). A `taps[].kind` új értéke `number` (`number` / `input_number`), a `d` rekord jelzője `3`.

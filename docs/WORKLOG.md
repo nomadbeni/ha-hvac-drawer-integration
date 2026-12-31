@@ -126,3 +126,7 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 - Verziószám: `0.2.0` → `0.4.0` (`manifest.json`, `const.py`, `tests/test_publish.py`, `README.md`, `CHANGELOG.md` 0.3.0 + 0.4.0).
 - `validate.yml`: `CARD_REF` = kártya `main` `d52902a` (`v1.8.0`), `TESSERA_REF` = Tessera-plugin `main` `09eed09` (`v0.8.0`).
 
+## 2026-12-31 – Claude (Anthropic) – fix-trendjel-11 – beragadó trendjel (#11)
+- A minták mostantól változások (`None` = nem elérhető); az ablak előtti utolsó megmarad, saját időzítő értékeli újra a trendet. Tesztek: `tests/test_trend.py`.
+- Egy 10 percnél régebbi, változatlan érték jele `=` (küldés után 10 percig `.`).
+- A recorder nélküli tartalék előzmény ugyanezt a mintalistát olvassa; annak hibái (#14, #18) külön PR-ben jönnek.
