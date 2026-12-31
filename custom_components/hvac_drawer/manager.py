@@ -57,7 +57,7 @@ from .evaluator import (
     slot_entities,
     to_number,
 )
-from .packer import build_attributes, clean_text
+from .packer import build_attributes, clean_name, clean_text
 from .validation import (
     PublishError,
     schematic_bytes,
@@ -91,6 +91,56 @@ def _json_state(state: State) -> dict[str, Any]:
         "state": state.state,
         "attributes": attributes,
     }
+
+
+def _summarize(
+    points: list[tuple[float, float | None]],
+    start_ts: float,
+    end_ts: float,
+    digits: int,
+) -> tuple[float, float, list[float | None]] | None:
+    """Return min, max and the downsampled points; None without any number."""
+    values = [value for _, value in points if value is not None]
+    if not values:
+        return None
+    return (
+        round(min(values), digits),
+        round(max(values), digits),
+        downsample_history(
+            points, HISTORY_MAX_POINTS, digits, start_ts=start_ts, end_ts=end_ts
+        ),
+    )
+
+
+def _recorder_history(
+    hass: HomeAssistant,
+    start: datetime,
+    end: datetime,
+    entity_id: str,
+    attribute: str | None,
+    digits: int,
+) -> tuple[bool, tuple[float, float, list[float | None]] | None]:
+    """Read and summarize the recorded states, in the recorder's executor.
+
+    The first item tells whether the recorder had anything at all.
+    """
+    from homeassistant.components.recorder import history
+
+    if attribute:
+        # A change of only an attribute is not a change of the state.
+        rows = history.get_significant_states(
+            hass, start, end, [entity_id], significant_changes_only=False
+        )
+    else:
+        rows = history.state_changes_during_period(
+            hass, start, end, entity_id, no_attributes=True
+        )
+    points: list[tuple[float, float | None]] = []
+    for state in rows.get(entity_id, []):
+        value = state.attributes.get(attribute) if attribute else state.state
+        number = None if state.state in ("unavailable", "unknown") else to_number(value)
+        points.append((state.last_updated.timestamp(), number))
+    return bool(points), _summarize(points, start.timestamp(), end.timestamp(), digits)
 
 
 class Schematic:
@@ -793,47 +843,44 @@ class SchematicManager:
 
         end_dt = dt_util.utcnow()
         start_dt = end_dt - timedelta(hours=hours)
-        raw_points: list[tuple[float, float | None]] = []
-        try:
-            from homeassistant.components.recorder import history as rec_history
-
-            rows = await self.hass.async_add_executor_job(
-                rec_history.state_changes_during_period,
-                self.hass,
-                start_dt,
-                end_dt,
-                target,
-            )
-            states = rows.get(target, []) if isinstance(rows, dict) else []
-            attr = slot.get("attribute")
-            for st in states:
-                val = st.attributes.get(attr) if attr else st.state
-                num = None if st.state in ("unavailable", "unknown") else to_number(val)
-                raw_points.append((st.last_updated.timestamp(), num))
-        except Exception:
-            raw_points = []
-
-        if not raw_points:
-            # Fallback to in-memory samples if recorder has nothing / is absent.
-            mem = schematic._trend_samples.get(slot_index, [])
-            raw_points = [(t, v) for t, v in mem]
-
-        if not raw_points:
-            raise PublishError("no_history", "history: no numeric history available")
-
-        vals = [v for _, v in raw_points if v is not None]
-        if not vals:
-            raise PublishError("no_history", "history: no numeric history available")
-
         prec = slot.get("precision")
         digits = prec if isinstance(prec, int) and 0 <= prec <= 6 else 1
-        pts = downsample_history(
-            raw_points,
-            HISTORY_MAX_POINTS,
-            digits,
-            start_ts=start_dt.timestamp(),
-            end_ts=end_dt.timestamp(),
-        )
+        recorded = False
+        summary = None
+        if "recorder" in self.hass.config.components:
+            from homeassistant.components.recorder import get_instance
+
+            try:
+                recorded, summary = await get_instance(
+                    self.hass
+                ).async_add_executor_job(
+                    _recorder_history,
+                    self.hass,
+                    start_dt,
+                    end_dt,
+                    target,
+                    slot.get("attribute"),
+                    digits,
+                )
+            except Exception:  # whatever the database raises, memory may answer
+                LOGGER.warning("The history could not be read", exc_info=True)
+
+        if not recorded:
+            # Fallback to the samples in memory. Their times are loop times.
+            offset = end_dt.timestamp() - self.hass.loop.time()
+            summary = _summarize(
+                [
+                    (when + offset, value)
+                    for when, value in schematic._trend_samples.get(slot_index, [])
+                ],
+                start_dt.timestamp(),
+                end_dt.timestamp(),
+                digits,
+            )
+
+        if summary is None:
+            raise PublishError("no_history", "history: no numeric history available")
+        low, high, pts = summary
         st_now = self.hass.states.get(target)
         unit = slot.get("suffix")
         if unit is None and not slot.get("attribute") and st_now is not None:
@@ -842,12 +889,12 @@ class SchematicManager:
         if st_now is not None:
             fn = st_now.attributes.get("friendly_name")
             if isinstance(fn, str):
-                name = clean_text(fn)
+                name = clean_name(fn)
         result: dict[str, Any] = {
             "ok": True,
             "hours": hours,
-            "min": round(min(vals), digits),
-            "max": round(max(vals), digits),
+            "min": low,
+            "max": high,
             "unit": str(unit or "")[:12],
             "name": name,
             "p": pts,
@@ -889,7 +936,7 @@ class SchematicManager:
         if not name and st is not None:
             fn = st.attributes.get("friendly_name")
             if isinstance(fn, str):
-                name = clean_text(fn)
+                name = clean_name(fn)
         result: dict[str, Any] = {
             "ok": True,
             "name": name,
@@ -934,7 +981,7 @@ class SchematicManager:
         if not name:
             fn = attrs.get("friendly_name")
             if isinstance(fn, str):
-                name = clean_text(fn)
+                name = clean_name(fn)
         return {
             "ok": True,
             "name": name,

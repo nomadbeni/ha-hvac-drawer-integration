@@ -2,6 +2,11 @@
 
 ## Kiadatlan
 
+- **Trend-ablak attribútumon (#12):** a csak attribútumot érintő változások is bekerülnek a görbébe.
+- **Adatkimaradás (#14):** a nem elérhető szakasz `null`, vagyis szakadás a görbén, nem az utolsó érték ismétlése.
+- **Előzménylekérés (#16):** az olvasás és a feldolgozás a recorder saját végrehajtóján fut, az adatbázishiba a naplóba kerül.
+- **Recorder nélkül (#18):** a tartalék görbe a memóriában tárolt minták valódi időpontjait követi.
+- **Nevek (#19):** a trend-ablak és a választók neve 24 bájtig megmarad.
 - **A trendjel nem ragad be (#11):** a 10 perces ablak elején érvényes érték megmarad kiinduló értéknek, nem elérhető vagy nem számértékű állapotnál a jel `.`, és a jel az idő múlásával is frissül, állapotváltozás nélkül.
 
 ## 0.4.0
