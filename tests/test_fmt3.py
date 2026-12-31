@@ -157,9 +157,7 @@ async def test_fmt3_history_ws_and_validation(
     rev = res["result"]["rev"]
 
     # Seed an extra in-memory sample inside the 24h window so fallback history has data even without recorder.
-    import time
-
-    now_ts = time.time()
+    now_ts = hass.loop.time()
     schematic = entry.runtime_data.schematics["kazanhaz"]
     schematic._trend_samples[0] = [
         (now_ts - 24 * 3600 + 60.0, 48.0),

@@ -487,7 +487,11 @@ def downsample_history(
     start_ts: float | None = None,
     end_ts: float | None = None,
 ) -> list[float | None]:
-    """Bucket (timestamp, value) points evenly across [start_ts, end_ts] with forward-fill."""
+    """Bucket (timestamp, value) points evenly across [start_ts, end_ts].
+
+    An empty bucket holds the last value; after a None point (not available) it is
+    None until the next value.
+    """
     if not points:
         return []
     digits = precision if isinstance(precision, int) and 0 <= precision <= 6 else 1
@@ -496,19 +500,22 @@ def downsample_history(
     end = ordered[-1][0] if end_ts is None else end_ts
     span = max(1e-6, end - start)
     buckets: list[list[float]] = [[] for _ in range(max_points)]
+    # Bucket index -> what is in force after its last point.
+    closing: dict[int, float | None] = {}
     last: float | None = None
     for t, v in ordered:
         if t < start:
-            if v is not None:
-                last = round(v, digits)
+            last = v
             continue
-        if t > end or v is None:
+        if t > end:
             continue
         idx = min(max_points - 1, max(0, int(((t - start) / span) * max_points)))
-        buckets[idx].append(v)
+        closing[idx] = v
+        if v is not None:
+            buckets[idx].append(v)
     out: list[float | None] = []
-    for b in buckets:
-        if b:
-            last = round(sum(b) / len(b), digits)
-        out.append(last)
+    for idx, b in enumerate(buckets):
+        last = closing.get(idx, last)
+        value = sum(b) / len(b) if b else last
+        out.append(None if value is None else round(value, digits))
     return out

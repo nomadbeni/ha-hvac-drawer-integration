@@ -130,3 +130,7 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 - A minták mostantól változások (`None` = nem elérhető); az ablak előtti utolsó megmarad, saját időzítő értékeli újra a trendet. Tesztek: `tests/test_trend.py`.
 - Egy 10 percnél régebbi, változatlan érték jele `=` (küldés után 10 percig `.`).
 - A recorder nélküli tartalék előzmény ugyanezt a mintalistát olvassa; annak hibái (#14, #18) külön PR-ben jönnek.
+
+## 2026-12-31 – Claude (Anthropic) – fix-elozmeny-nevek – előzménylekérés és nevek (#12, #14, #16, #18, #19)
+- A lekérés a recorder végrehajtóján fut (attribútumnál `get_significant_states`), a ritkítás `null`-t ad a kimaradásra, a memóriaminták ideje naptári időre számolódik át. Tesztek: `tests/test_history.py` (valódi memóriabeli recorderrel).
+- A teszt befagyasztott órája a `loop.time()`-ot is naptári időre állítja, ezért a #18 tesztje valódi órával fut.
