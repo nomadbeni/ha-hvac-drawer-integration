@@ -1,8 +1,8 @@
 # Kijelzőre küldés: közös adatformátum (`hvac-display` 3)
 
-> **Állapot: tulajdonos által jóváhagyva (2026-12-21).** Az előző változat a `hvac-display` 2.
+> **Állapot: tulajdonos által jóváhagyva (2026-12-21).** Az előző változat a `hvac-display` 2. Utolsó módosítás: 2026-12-31 (logikai attribútum, 48 bájtos opció, riasztásnevek mérete, `decimal` a válaszokban).
 
-Három rész beszél egymással: a **kártya** (képet és leírást készít), az **integráció** (`hvac_drawer`, tárol, értékel és előzményt ad), és a **Tessera plugin** (megjelenít). Ez a fájl a közös szerződés; mindhárom tárolóban ugyanaz a szöveg áll. Változtatni csak mindhárom helyen egyszerre, a `fmt` növelésével lehet.
+Három rész beszél egymással: a **kártya** (képet és leírást készít), az **integráció** (`hvac_drawer`, tárol, értékel és előzményt ad), és a **Tessera plugin** (megjelenít). Ez a fájl a közös szerződés; mindhárom tárolóban ugyanaz a szöveg áll. Változtatni csak mindhárom helyen egyszerre, a `fmt` növelésével lehet. A `fmt` nem nő, ha a bővítés visszafelé kompatibilis: új, elhagyható mező, amelyet a régi fél figyelmen kívül hagy, és amelynek hiánya a korábbi viselkedést jelenti.
 
 ## 1. Elv
 
@@ -71,9 +71,11 @@ Kérés (≤ 512 bájt):
 
 Válasz (a Tessera ~3 KB-os `on_message` korlátján belül):
 ```json
-{ "ok": true, "hours": 24, "min": 42.1, "max": 68.4, "unit": "°C", "name": "Puffer felső", "p": [421, 430, 445, null, 460] }
+{ "ok": true, "hours": 24, "min": 42.1, "max": 68.4, "unit": "°C", "decimal": ",", "name": "Puffer felső", "p": [42.1, 43.0, 44.5, null, 46.0] }
 ```
-- `p`: legfeljebb **60** tömörített adatpont (időben egyenletesen ritkított min/max vagy átlag vödrök, a `precision` szerint skálázott egészek `scale` / `precision` alapon, vagy tizedes számok; hiányzó adat: `null`). Az integráció kiszámítja, hogy a válasz UTF-8 mérete biztosan **≤ 2800 bájt** legyen.
+- `p`: legfeljebb **60** tömörített adatpont, időben egyenletesen ritkított vödrök átlaga, a `min` és a `max` mértékegységében; hiányzó adat: `null`. Az integráció kiszámítja, hogy a válasz UTF-8 mérete biztosan **≤ 2800 bájt** legyen.
+- `min`, `max`, `p`: JSON-számok, az elem `precision` értéke szerint kerekítve. `precision` nélkül a kerekítés az értékekhez igazodik: legalább 1, legfeljebb 6 tizedes, ezen belül annyi, hogy a nagyobb abszolút értékű szélsőérték három értékes jegye és a `min` és a `max` különbsége is megmaradjon (`42.1`–`68.4`; `1.512`–`1.514`; `0.042`–`0.049`).
+- `decimal` (opcionális): a rajz tizedesjele, `","` vagy `"."`, a `publish` `decimal` mezője szerint. Ha hiányzik vagy más, pont.
 - Hiba válasz / websocket hiba: `not_found` | `stale_rev` | `not_trend` | `no_history` | `too_often`.
 
 ## 3. Élő elemek (`slots`)
@@ -90,6 +92,8 @@ Koordináta: a kép képpontja, bal felső sarok a 0,0; egész, 0–1280. A sorr
 
 `rules` = a kártya `state_rules` listája; a kiértékelés szabályai a kártya `src/rules.js`, `src/alarms.js` és `src/format.js` fájljával **azonosak**. Ezt közös tesztvektorok őrzik (`display-vectors.json`, a kártya kódja állítja elő).
 
+**Logikai attribútum a feltételben** (`rules[].when`, `alarm_when`; `state` és `state_not`, listában is): az igaz (`true`) attribútum a `"true"` és az `"on"`, a hamis (`false`) a `"false"` és az `"off"` értékkel is egyezik. Ez csak a valódi logikai értékre igaz: a `"true"` szöveg vagy az `1` szám továbbra is csak önmagával egyezik. A nagybetű számít. A logikai érték nem szám, ezért `above` / `below` nem teljesül rá.
+
 ### `trend` mező (`V` elemnél)
 - Opcionális logikai érték (`fmt` 3). A kártya bekapcsolhatja automatikusan, ha a feliraton `labels[].sparkline` aktív, illetve a szerkesztőben külön is kapcsolható.
 - Az integráció a saját állapotelőzményéből számolja az utolsó **10 perc** változását: a küszöb `10^(-precision)` (pl. `precision: 1` → `0.1`; `precision: 0` → `1`; nincs `precision` → `0.1`). Ha nincs korábbi érték vagy nem számértékű: `.`.
@@ -100,10 +104,12 @@ Koordináta: a kép képpontja, bal felső sarok a 0,0; egész, 0–1280. A sorr
 
 ## 4. Érintés (`taps`)
 
-`{ "x", "y", "w", "h", "entity", "confirm", "kind?", "name?" }`: téglalap, amelyre koppintva az integráció `homeassistant.toggle`-t hív (`kind: "toggle"`, alapértelmezett), opcióválasztó ablakot nyit (`kind: "select"`, #52) vagy számérték-állító ablakot nyit (`kind: "number"`, #57).
-- **`toggle`:** csak olyan elem kerülhet ide, amelynek a kártyán kifejezetten `toggle` a `tap_action`-je. Megengedett entitástípusok: `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater`, `humidifier`; `confirm`: a kijelző rákérdez.
-- **`select`:** megengedett entitástípusok: `select`, `input_select` (a kártya alapértelmezett vagy `more-info` `tap_action` esetén automatikusan exportálja; más `tap_action`, pl. `none`, `toggle`, `navigate` mellett nem lesz érintési terület). A `d` rekordban a `confirm` jelző helyén `"2"` áll. A plugin koppintásra a `hvac_drawer/options` WS paranccsal lekéri az aktuális opciólistát (max. 12 elem), a kiválasztott opciót pedig `hvac_drawer.select` művelettel küldi (az integráció ellenőrzi a `rev`-et és hogy az opció szerepel-e az élő `options` listában).
-- **`number`:** megengedett entitástípusok: `number`, `input_number` (a kártya alapértelmezett vagy `more-info` `tap_action` esetén automatikusan exportálja; más `tap_action`, pl. `none`, `toggle`, `navigate` mellett nem lesz érintési terület). A `d` rekordban a `confirm` jelző helyén `"3"` áll. A plugin koppintásra a `hvac_drawer/number` WS paranccsal lekéri az aktuális értéket és a tartományt (`{ "ok": true, "name", "current", "min", "max", "step", "unit" }`, hiba: `not_found` | `stale_rev` | `not_number` | `unavailable`; az `unknown`, nem szám állapot és a `min >= max` tartomány is `unavailable`, hiányzó `min`/`max`/`step` esetén az alapérték `0` / `100` / `1`, a `unit` legfeljebb 12 bájt UTF-8), a beállított értéket pedig `hvac_drawer.set_number` művelettel küldi `{ "entity_id", "rev", "index", "value" }` (az integráció ellenőrzi a `rev`-et, az élő `min`–`max` tartományt és a jogosultságot, majd `number.set_value` / `input_number.set_value` szolgáltatást hív; hiba: `not_loaded` | `unknown_schematic` | `old_version` | `unknown_tap` | `entity_unavailable` | `out_of_range`).
+`{ "x", "y", "w", "h", "entity", "confirm", "kind?", "name?" }`: téglalap, amelyre koppintva az integráció átkapcsolja az entitást (`kind: "toggle"`, alapértelmezett), opcióválasztó ablakot nyit (`kind: "select"`, #52) vagy számérték-állító ablakot nyit (`kind: "number"`, #57).
+- **`toggle`:** csak olyan elem kerülhet ide, amelynek a kártyán kifejezetten `toggle` a `tap_action`-je. Megengedett entitástípusok: `switch`, `input_boolean`, `light`, `fan`, `valve`, `cover`, `climate`, `water_heater`, `humidifier`; `confirm`: a kijelző rákérdez. Az integráció `homeassistant.toggle`-t hív, a `water_heater` kivételével: annak nincs `toggle` művelete, ezért `off` állapotban `water_heater.turn_on`, minden más állapotban `water_heater.turn_off` hívást kap.
+- **`select`:** megengedett entitástípusok: `select`, `input_select` (a kártya alapértelmezett vagy `more-info` `tap_action` esetén automatikusan exportálja; más `tap_action`, pl. `none`, `toggle`, `navigate` mellett nem lesz érintési terület). A `d` rekordban a `confirm` jelző helyén `"2"` áll. A plugin koppintásra a `hvac_drawer/options` WS paranccsal lekéri az aktuális opciólistát (`{ "ok": true, "name", "current", "options" }`, hiba: `not_found` | `stale_rev` | `not_select`), a kiválasztott opciót pedig szó szerint, `hvac_drawer.select` művelettel küldi (az integráció ellenőrzi a `rev`-et és hogy az opció szerepel-e az élő `options` listában).
+  - **Opciók korlátja:** egy opció legfeljebb **48 bájt UTF-8**, mert a Tessera a válasz szövegeit ennyinél levágja, és a levágott szöveg nem választható ki. Az integráció a hosszabb opciót **kihagyja** (nem rövidíti), és a megmaradók közül az első 12-t adja, az eredeti sorrendben. A kihagyott opció a kijelzőről nem választható.
+  - `current`: az élő állapot; ha 48 bájtnál hosszabb, üres szöveg. A plugin a `current`-tel egyező opciót emeli ki; ha nincs ilyen, egyiket sem.
+- **`number`:** megengedett entitástípusok: `number`, `input_number` (a kártya alapértelmezett vagy `more-info` `tap_action` esetén automatikusan exportálja; más `tap_action`, pl. `none`, `toggle`, `navigate` mellett nem lesz érintési terület). A `d` rekordban a `confirm` jelző helyén `"3"` áll. A plugin koppintásra a `hvac_drawer/number` WS paranccsal lekéri az aktuális értéket és a tartományt (`{ "ok": true, "name", "current", "min", "max", "step", "unit", "decimal" }`, hiba: `not_found` | `stale_rev` | `not_number` | `unavailable`; az `unknown`, nem szám állapot és a `min >= max` tartomány is `unavailable`, hiányzó `min`/`max`/`step` esetén az alapérték `0` / `100` / `1`, a `unit` legfeljebb 12 bájt UTF-8; a `decimal` opcionális, jelentése a `hvac_drawer/history` válaszéval azonos), a beállított értéket pedig `hvac_drawer.set_number` művelettel küldi `{ "entity_id", "rev", "index", "value" }`, ahol a `value` a `decimal`-tól függetlenül mindig ponttal írt szám (az integráció ellenőrzi a `rev`-et, az élő `min`–`max` tartományt és a jogosultságot, majd `number.set_value` / `input_number.set_value` szolgáltatást hív; hiba: `not_loaded` | `unknown_schematic` | `old_version` | `unknown_tap` | `entity_unavailable` | `out_of_range`).
 - Legkisebb méret 48×48 képpont. Mást (pl. zár, riasztóközpont, szkript) a kártya figyelmeztetéssel kihagy, az integráció `invalid_format` hibával elutasít.
 
 - **`name` (opcionális, `fmt` 3):** rövid elemnév, legfeljebb **24 bájt UTF-8**, vezérlőkarakter és `|` nélkül. A kártya a szimbólum `name` mezőjéből, ennek hiányában az entitás `friendly_name`-jéből tölti; a szerkesztőben felülírható. A Tessera `TapPopup` kérdése: „`<name>`: bekapcsolod?” (üres `name` esetén az eddigi általános kérdés).
@@ -131,15 +137,17 @@ Rajzonként két `image` entitás: a fő (sötét kép) hordozza az attribútumo
 
 A Tessera a listák elemeit 48 bájtnál, az egészet **2600 bájtnál** vágja. Az integráció publikáláskor a legrosszabb esetre számol (minden `V` 12 bájt `v`-ben, az összes `tn`, `t`, `an`, `a` max. mérettel — `a`-nál minden harang minden neve aktívnak számítva), és **2400 bájt** fölött `too_big` hibával elutasít. Futás közben a 12 bájtnál hosszabb `v` szöveget rövidíti (`…`).
 
+A plugin **minden** `an` és `a` listát elfogad, amely a 2400 bájtos keretbe belefér. A keretből következő legnagyobb méret (csak harangokból álló rajz, darabolás és JSON nélkül számolva): `an` **1979 bájt** (7 harang, 80 név), `a` **791 bájt** (61 harang), a kettő együtt legfeljebb **2065 bájt**. Ezt a közös tesztvektorok `alarm_lists` része rögzíti.
+
 **Legrosszabb eset áttekintés (pl. 120 elem, 10 `T`, 2 `A` × 6 név):**
 - `d` (120 elem): +1 karakter/`V` (pl. 30 `V` → +30 B).
 - `t` (120 elem): ~120 B + JSON keret (~132 B).
 - `tn` (10 × max 24 B): legfeljebb ~260 B.
-- `an` (12 × max 24 B): legfeljebb ~310 B.
-- `a` (12 aktív): ~20 B.
+- `an`: harangonként 12 × max 24 B, elválasztókkal és JSON kerettel ~325 B; a példában (2 × 6 név) összesen is ennyi, 2 × 12 névnél ~645 B.
+- `a`: nevenként és harangonként 1 B; a példában (12 aktív) ~22 B.
 
 Ha a teljes csomag meghaladja a **2400 bájtot**, a kártya a küldéskor figyelmeztetéssel ebben a **kötött sorrendben** hagyja el az opcionális `fmt` 3 bővítményeket:
-1. Először az **`an`** és **`a`** (riasztásnevek — a harang a darabszámot továbbra is mutatja).
+1. Először az **`an`** és **`a`** (riasztásnevek — a harang és a koppintásra nyíló ablak a darabszámot továbbra is mutatja).
 2. Másodszor a **`t`** (trendjelek — a koppintós trend-ablak a `hvac_drawer/history` parancson át ettől még működik).
 3. Utoljára a **`tn`** (érintésnevek — a biztonságos kapcsoláshoz ez a legfontosabb).
 
@@ -193,8 +201,9 @@ Színezett képen (`fmt` ≥ 2 és van érvényes `p`, #55) a rutin állapotok (
 - Ha `d`, `v`, `s` (vagy megadott `t`) darabszáma nem egyezik `n`-nel, hibát ír ki.
 - **Trendjel (`t`):** a `V` érték mellett `↑` (`+`) vagy `↓` (`-`); ha a betűkészlet nem tartalmazza a jelet (`ui::covers`), tartalékként `^` / `v`.
 - **Trend-ablak (`V`, `trend:1`):** koppintásra (ha nem fed át `T` területtel; a `T` mindig elsőbbséget élvez) a plugin saját `Popup`/`Card`-ot nyit `1ó` / `24ó` / `7n` gombokkal, és `tessera::send()`-del meghívja a `hvac_drawer/history` parancsot. A válaszból LVGL grafikon (vonal + min/max felirat) készül.
+- **Számok az ablakokban:** a tizedesjel a válasz `decimal` mezője (ha hiányzik vagy más, pont). A tizedesek száma az értékhez igazodik: a trend-ablak a `min`-t és a `max`-ot azonos számú, mégpedig a legkevesebb olyan tizedessel (0–6) írja, amellyel mindkettő a kapott értéket adja (`0.042` és `0.049` → „0,042” és „0,049”; `42.1` és `68` → „42,1” és „68,0”). Az értékállító ablak a `step`, illetve a rácson kívüli érték tizedeseit mutatja. Egyszeres pontosságra kerekített JSON-számból (pl. `0.1`) nem lehet látható vagy elküldött kerekítési maradék (`0.100000001`).
 - **Koppintás `T` területre:** `hvac_drawer.tap` művelet `{ "entity_id", "rev", "index" }` adattal. Az integráció eltérő `rev` esetén nem kapcsol. `confirm: 1` esetén a kérdésben szerepel a `tn` szerinti elemnév, ha meg van adva.
-- **Riasztáslista (`A`):** koppintásra a plugin felugró ablakban listázza az `a` sorszámaihoz tartozó `an` neveket; ha `an`/`a` nincs, a darabszámot mutatja.
+- **Riasztáslista (`A`):** koppintásra a plugin felugró ablakban listázza az `a` sorszámaihoz tartozó `an` neveket. Ha a harangnak van aktív riasztása, de egy nevet sem lehet kiírni (nincs `an`/`a`, a harangnak nincs neve, vagy csak a 12. utáni entitások riasztanak), az ablak a `v` szerinti darabszámot mutatja. A lista csak az első 12 entitás nevét ismeri, ezért a harang száma ennél nagyobb lehet. Aktív riasztás nélkül nem nyílik ablak.
 - Ahol nincs kép (`ui::pictures()` hamis) vagy nem jön meg, a plugin ezt kiírja, és az élő elemeket kép nélkül is mutatja.
 
 ## 8. Visszafelé kompatibilitás
@@ -204,16 +213,24 @@ Színezett képen (`fmt` ≥ 2 és van érvényes `p`, #55) a rutin állapotok (
 - A **régi plugin** `fmt` 3 entitásnál érthető üzenetet mutat (`pic_unknown_fmt`), nem omlik össze.
 - A **kártya** régebbi (`fmt` 2) integrációval `fmt` 2-ként küld, és figyelmeztet a kimaradó `fmt` 3 funkciókra.
 - A **kártya** a `hvac_drawer/info` `tap_kinds` listájában nem szereplő érintéstípust (pl. `number` a #57 előtti integrációnál) kihagyja, és figyelmeztet; a küldés többi része nem változik.
+- A **régi plugin** a `decimal` mezőt figyelmen kívül hagyja, és pontot ír. A **régi integráció** válaszában nincs `decimal`: az új plugin is pontot ír.
+- A **régi integráció** 49–63 bájtos opciót is adhat; ez a kijelzőn levágva jelenik meg, és kiválasztva `invalid_option` hibát ad. A javításhoz az integrációt kell frissíteni, a plugin régi változata is jó hozzá.
+- A **régi plugin** 511 bájtnál hosszabb `an` vagy 63 bájtnál hosszabb `a` esetén egyik harang listáját sem nyitja meg; a rajz többi része működik.
+- **Logikai attribútum:** a kártya a `true` / `false` feltételt eddig is `"on"` / `"off"` szövegként küldte, ezért a tárolt rajzot nem kell újraküldeni. Amíg csak az egyik fél frissült, az ilyen feltétel a kártyán és a kijelzőn eltérhet.
 - A **régi plugin** a `T` rekord ismeretlen jelzőjét (`2` a #52 előtt, `3` a #57 előtt) hibás mezőnek veszi, és a rajz helyén hibaüzenetet mutat. Frissítési sorrend új érintéstípusnál: előbb a Tessera-plugin, utána az integráció, végül a kártya.
 
-## 9. Tervezett közös tesztvektorok (`display-vectors.json`)
+## 9. Közös tesztvektorok (`display-vectors.json`)
 
-A tulajdonosi jóváhagyás után kerülnek be a kártya (`tools/display_vectors.mjs`) és az integráció (`tests/fixtures/display-vectors.json`) tesztjeibe, kitalált entitásokkal:
-- `T` névvel (`switch.kazan_kor1_szivattyu`, `"Kazán szivattyú"` → `tn` 48 B UTF-8 darabolás, `|` és vezérlőkarakter szűrés).
-- `V` trendjellel (`sensor.puffer_felso_homerseklet`, `+` / `-` / `=` / `.` küszöbérték-határok `precision: 0, 1, 2` mellett).
-- `A` riasztáslista (`an` darabolás, `a` base36 aktív sorszámok, 0 / 1 / 12 aktív eset).
-- `d` `"2"` fejléc `trend:0|1` flag-gel, visszafelé kompatibilis `"1"` olvasással.
-- Bájtkeret-túllépés elhagyási sorrendje (`an`/`a` → `t` → `tn`).
+A kártya kódja állítja elő (`tools/display_vectors.mjs`), az integráció bájtra azonos másolatot tart (`tests/fixtures/display-vectors.json`), kézzel egyik sem szerkeszthető. Minden entitás kitalált.
+
+| Rész | Tartalom |
+|---|---|
+| `eval` | egy elem szövege, `v` szerinti alakja és állapotkaraktere, a logikai attribútumra írt feltételekkel együtt |
+| `tint` | a színezés egy színcsatornája |
+| `pack_d`, `pack_v`, `pack_s` | a `d` (`"1"` fejléccel), a `v` és az `s` darabolása |
+| `alarm_lists` | az `an` és az `a` darabolása és a teljes csomag legrosszabb mérete `fmt` 3-ban, köztük a 2400 bájtos keretbe még éppen beleférő leghosszabb `an` és `a` |
+
+A `t`, a `tn`, a `"2"` fejlécű `d` és az elhagyási sorrend vektorai még nincsenek meg; ezeket a tárolók saját tesztjei ellenőrzik.
 
 ## 10. Biztonság
 

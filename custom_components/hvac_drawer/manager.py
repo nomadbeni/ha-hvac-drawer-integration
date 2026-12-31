@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+import math
 from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Any
@@ -38,6 +39,7 @@ from .const import (
     LOGGER,
     MARK_DELAY,
     MAX_ALARM_NAMES,
+    MAX_OPTION_BYTES,
     MAX_SCHEMATICS,
     MAX_SELECT_OPTIONS,
     PICTURE_DIR,
@@ -93,16 +95,33 @@ def _json_state(state: State) -> dict[str, Any]:
     }
 
 
+def _history_digits(low: float, high: float) -> int:
+    """Return the decimals of a history without a precision (docs/DISPLAY.md).
+
+    Three significant digits of the larger end and the difference of the two
+    stay visible, with 1 to 6 decimals.
+    """
+    digits = 1
+    if largest := max(abs(low), abs(high)):
+        digits = max(digits, 2 - math.floor(math.log10(largest)))
+    if span := high - low:
+        digits = max(digits, -math.floor(math.log10(span)))
+    return min(6, digits)
+
+
 def _summarize(
     points: list[tuple[float, float | None]],
     start_ts: float,
     end_ts: float,
-    digits: int,
+    precision: int | None,
 ) -> tuple[float, float, list[float | None]] | None:
     """Return min, max and the downsampled points; None without any number."""
     values = [value for _, value in points if value is not None]
     if not values:
         return None
+    digits = precision
+    if digits is None:
+        digits = _history_digits(min(values), max(values))
     return (
         round(min(values), digits),
         round(max(values), digits),
@@ -118,7 +137,7 @@ def _recorder_history(
     end: datetime,
     entity_id: str,
     attribute: str | None,
-    digits: int,
+    precision: int | None,
 ) -> tuple[bool, tuple[float, float, list[float | None]] | None]:
     """Read and summarize the recorded states, in the recorder's executor.
 
@@ -140,7 +159,9 @@ def _recorder_history(
         value = state.attributes.get(attribute) if attribute else state.state
         number = None if state.state in ("unavailable", "unknown") else to_number(value)
         points.append((state.last_updated.timestamp(), number))
-    return bool(points), _summarize(points, start.timestamp(), end.timestamp(), digits)
+    return bool(points), _summarize(
+        points, start.timestamp(), end.timestamp(), precision
+    )
 
 
 class Schematic:
@@ -844,7 +865,7 @@ class SchematicManager:
         end_dt = dt_util.utcnow()
         start_dt = end_dt - timedelta(hours=hours)
         prec = slot.get("precision")
-        digits = prec if isinstance(prec, int) and 0 <= prec <= 6 else 1
+        precision = prec if isinstance(prec, int) and 0 <= prec <= 6 else None
         recorded = False
         summary = None
         if "recorder" in self.hass.config.components:
@@ -860,7 +881,7 @@ class SchematicManager:
                     end_dt,
                     target,
                     slot.get("attribute"),
-                    digits,
+                    precision,
                 )
             except Exception:  # whatever the database raises, memory may answer
                 LOGGER.warning("The history could not be read", exc_info=True)
@@ -875,7 +896,7 @@ class SchematicManager:
                 ],
                 start_dt.timestamp(),
                 end_dt.timestamp(),
-                digits,
+                precision,
             )
 
         if summary is None:
@@ -896,6 +917,7 @@ class SchematicManager:
             "min": low,
             "max": high,
             "unit": str(unit or "")[:12],
+            "decimal": schematic.config["decimal"],
             "name": name,
             "p": pts,
         }
@@ -927,7 +949,7 @@ class SchematicManager:
             for raw in raw_opts:
                 if not isinstance(raw, str):
                     continue
-                if len(raw.encode("utf-8")) > 63:
+                if len(raw.encode("utf-8")) > MAX_OPTION_BYTES:
                     continue
                 opts.append(raw)
                 if len(opts) >= MAX_SELECT_OPTIONS:
@@ -937,10 +959,13 @@ class SchematicManager:
             fn = st.attributes.get("friendly_name")
             if isinstance(fn, str):
                 name = clean_name(fn)
+        current = st.state if st is not None else ""
+        if len(current.encode("utf-8")) > MAX_OPTION_BYTES:
+            current = ""
         result: dict[str, Any] = {
             "ok": True,
             "name": name,
-            "current": st.state if st is not None else "",
+            "current": current,
             "options": opts,
         }
         while len(json_bytes(result)) > HISTORY_MAX_BYTES and result["options"]:
@@ -990,6 +1015,7 @@ class SchematicManager:
             "max": hi,
             "step": step,
             "unit": unit,
+            "decimal": schematic.config["decimal"],
         }
 
 

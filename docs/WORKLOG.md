@@ -138,3 +138,7 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 ## 2026-12-31 – Claude (Anthropic) – fix-fmt2-kind-hatvany – fmt 2, koppintás, hatványalak (#13, #15, #17)
 - Javítva a `build_attributes`-ban és a `services.py`-ban; README (hu, en) a `water_heater` hívásával. Tesztek: `tests/test_display_calls.py`.
 - A `docs/DISPLAY.md` 3. pontja a toggle területnél csak `homeassistant.toggle`-t ír; a `water_heater` kivételt a közös szerződés következő módosításakor érdemes beleírni.
+
+## 2026-12-31 – Claude (Anthropic) – fix-kozos-szerzodes – közös szerződés, integráció (#20, #21)
+- A `docs/DISPLAY.md` és a vektorok a végleges közös másolatok; `evaluator.py` (logikai attribútum), opciók 48 bájt, `decimal`, kerekítés, README. Tesztek: `tests/test_contract.py`.
+- Ellentmondás: az `AGENTS.md` szerint a szerződés csak a `fmt` növelésével változhat, a tulajdonos most úgy döntött, hogy visszafelé kompatibilis bővítésnél a `fmt` nem nő. Az `AGENTS.md` nem változott.
