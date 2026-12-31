@@ -142,3 +142,4 @@ Ellenőrzés: `ruff`, `tools/check_contract.py` (3× ok), 437 teszt a kártya k�
 ## 2026-12-31 – Claude (Anthropic) – fix-kozos-szerzodes – közös szerződés, integráció (#20, #21)
 - A `docs/DISPLAY.md` és a vektorok a végleges közös másolatok; `evaluator.py` (logikai attribútum), opciók 48 bájt, `decimal`, kerekítés, README. Tesztek: `tests/test_contract.py`.
 - Ellentmondás: az `AGENTS.md` szerint a szerződés csak a `fmt` növelésével változhat, a tulajdonos most úgy döntött, hogy visszafelé kompatibilis bővítésnél a `fmt` nem nő. Az `AGENTS.md` nem változott.
+- A `CARD_REF` / `TESSERA_REF` a kártya (`a0209f9`) és a Tessera-plugin (`c2738e6`) `main` commitjára átírva (#21); ezekkel 512 teszt és a `check_contract.py` sikeres.
