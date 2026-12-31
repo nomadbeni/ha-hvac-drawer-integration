@@ -6,7 +6,7 @@ A [HVAC Drawer](https://github.com/nomadbeni/ha-hvac-drawer) kártyával rajzolt
 
 Ha csak a Home Assistant irányítópultján használod a kártyát, erre az integrációra nincs szükséged.
 
-**Állapot: 0.4.0.** Az automatikus tesztek lefutottak, valódi Home Assistanttal és kijelzővel még nem próbáltuk.
+**Állapot: 0.5.0, próbakiadás (`v0.5.0-beta.1`).** Az automatikus tesztek lefutottak, élő Home Assistanton és valódi kijelzőn még nincs kipróbálva. A hozzá tartozó változatok: HVAC Drawer kártya 1.11.1, Tessera plugin 0.9.0.
 
 ## Telepítés
 
@@ -112,7 +112,7 @@ Nem hivatalos termék. Nem áll kapcsolatban a Home Assistant / Open Home Founda
 
 Home Assistant integration that makes schematics drawn with the [HVAC Drawer](https://github.com/nomadbeni/ha-hvac-drawer) card available to [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) displays. The card sends a finished background picture and the description of the live elements; the integration stores them and keeps calculating the values and states. The [Tessera plugin](https://github.com/nomadbeni/tessera-hvac-drawer) shows them. You do not need this integration to use the card in a dashboard.
 
-**Status: 0.4.0.** The automated tests pass; it has not been tried with a real Home Assistant installation or display yet.
+**Status: 0.5.0, beta (`v0.5.0-beta.1`).** The automated tests pass; it has not been tried with a real Home Assistant installation or display yet. Matching versions: HVAC Drawer card 1.11.1, Tessera plugin 0.9.0.
 
 **Installation** (Home Assistant 2026.3 or newer): in HACS open *Custom repositories*, add `https://github.com/nomadbeni/ha-hvac-drawer-integration` with type *Integration*, download it, restart Home Assistant, then add **HVAC Drawer** under *Settings → Devices & services*. There is nothing to configure.
 

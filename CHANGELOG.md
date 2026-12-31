@@ -1,6 +1,8 @@
 # Változások
 
-## Kiadatlan
+## 0.5.0 (próbakiadás: `v0.5.0-beta.1`)
+
+Próbakiadás: élő Home Assistanton és valódi kijelzőn még nincs kipróbálva. Társai: `ha-hvac-drawer` 1.11.1, `tessera-hvac-drawer` 0.9.0.
 
 - **Logikai attribútum a feltételben (kártya #85):** az igaz attribútum a `"true"` és az `"on"`, a hamis a `"false"` és az `"off"` értékkel is egyezik, ugyanúgy, mint a kártyán. Emiatt egy `state_not: "on"` feltétel igaz attribútumnál már nem teljesül (`state_not: "off"` hamisnál sem).
 - **Hosszú opciók (Tessera-plugin #34):** a 48 bájtnál hosszabb opció kimarad a választóból (eddig 63 volt, de a kijelző levágta és nem lehetett kiválasztani); a `current` ilyenkor üres.

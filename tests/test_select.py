@@ -116,7 +116,7 @@ async def test_select_options_ws_and_service(
         )
     assert len(called) == 1
 
-    # >12 options capped at 12 and options >63 UTF-8 bytes skipped.
+    # >12 options capped at 12 and options >48 UTF-8 bytes skipped.
     many_opts = ["x" * 64] + [f"Opt {i}" for i in range(15)]
     hass.states.async_set(
         SEL, "Opt 0", {"friendly_name": "Keringtető üzemmód", "options": many_opts}
