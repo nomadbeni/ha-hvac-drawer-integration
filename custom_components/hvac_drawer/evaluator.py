@@ -425,18 +425,41 @@ def trend_threshold(slot: Mapping[str, Any]) -> float:
     return 0.1
 
 
+def prune_samples(
+    samples: Iterable[tuple[float, float | None]], cutoff: float
+) -> list[tuple[float, float | None]]:
+    """Drop what no longer matters for a window that starts at cutoff.
+
+    The samples are changes in time order, None means not available. The last one
+    at or before cutoff stays: it is the value at the start of the window.
+    """
+    kept = list(samples)
+    first = 0
+    while first + 1 < len(kept) and kept[first + 1][0] <= cutoff:
+        first += 1
+    return kept[first:]
+
+
 def compute_trend(
-    samples: Iterable[tuple[float, float]],
+    samples: Iterable[tuple[float, float | None]],
     now_ts: float,
     slot: Mapping[str, Any],
     window_s: float = 600.0,
 ) -> str:
-    """Return '+', '-', '=' or '.' from timestamped numeric samples within window_s."""
+    """Return '+', '-', '=' or '.' for the change within the last window_s.
+
+    '.' while there is no value now, or only one value that does not reach back to
+    the start of the window.
+    """
     cutoff = now_ts - window_s
-    kept = [s for s in samples if s[0] >= cutoff]
-    if len(kept) < 2:
+    kept = prune_samples(samples, cutoff)
+    if not kept or kept[-1][1] is None:
         return "."
-    delta = kept[-1][1] - kept[0][1]
+    values = [value for _, value in kept if value is not None]
+    held_at_start = kept[0][0] <= cutoff and kept[0][1] is not None
+    if not held_at_start and len(values) < 2:
+        return "."
+    delta = values[-1] - values[0]
     thresh = trend_threshold(slot)
     if delta >= thresh - 1e-12:
         return "+"

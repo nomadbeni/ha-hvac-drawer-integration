@@ -54,8 +54,13 @@ def test_fmt3_trend_and_alarm_indices() -> None:
     assert compute_trend([(500.0, 50.0), (1000.0, 50.2)], 1000.0, slot) == "+"
     assert compute_trend([(500.0, 50.0), (1000.0, 49.8)], 1000.0, slot) == "-"
     assert compute_trend([(500.0, 50.0), (1000.0, 50.05)], 1000.0, slot) == "="
-    # Sample outside 10-minute window ignored.
-    assert compute_trend([(100.0, 10.0), (1000.0, 50.0)], 1000.0, slot) == "."
+    # The last sample before the 10-minute window is the value at its start.
+    assert compute_trend([(100.0, 10.0), (1000.0, 50.0)], 1000.0, slot) == "+"
+    assert compute_trend([(100.0, 50.0)], 1000.0, slot) == "="
+    assert compute_trend([(50.0, 10.0), (100.0, 50.0)], 1000.0, slot) == "="
+    # No value now, or none at the start of the window.
+    assert compute_trend([(100.0, 50.0), (900.0, None)], 1000.0, slot) == "."
+    assert compute_trend([(100.0, None), (900.0, 50.0)], 1000.0, slot) == "."
 
     bell = {
         "k": "A",
